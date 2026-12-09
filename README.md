@@ -86,12 +86,15 @@ Detalii complete pentru fiecare rol se găsesc în [`docs/ARCHITECTURE.md`](file
 
 ## 🧪 Testare Automată (QA)
 
-Backend-ul include 7 teste unitare și de integrare ce validează toate fluxurile critice:
+Suita QA acoperă API-ul, notarea examenului, asistentul AI, integritatea conținutului, securitatea modului de examen și accesibilitatea WCAG 2.1:
 ```bash
 cd backend
-pytest -v
+pytest -v                 # teste backend + verificări WCAG statice
+
+cd ../frontend
+node --test               # teste unitare utilitare frontend
 ```
-Toate testele rulează automat la fiecare `push` prin GitHub Actions.
+Toate testele rulează automat la fiecare `push` prin GitHub Actions. Defectele găsite sunt documentate în [`docs/QA_TEST_REPORT.md`](docs/QA_TEST_REPORT.md).
 
 ---
 

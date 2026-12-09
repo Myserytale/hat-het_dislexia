@@ -49,6 +49,11 @@ jobs:
           cd frontend
           npm ci || npm install
 
+      - name: Run frontend unit tests
+        run: |
+          cd frontend
+          node --test
+
       - name: Build frontend
         run: |
           cd frontend

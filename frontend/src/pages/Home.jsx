@@ -51,24 +51,24 @@ export default function Home({ onSelectMode }) {
             <span style={{ fontSize: '2.4rem' }}>🎓</span>
             <div>
               <h3 style={{ fontSize: '1.3rem', fontWeight: 700 }}>2. Modul de Examen</h3>
-              <span className="badge" style={{ backgroundColor: '#DCFCE7' }}>Simulare EN • Bareme Reale</span>
+              <span className="badge" style={{ backgroundColor: '#DCFCE7', color: '#166534' }}>Simulare Evaluarea Națională • Bareme Reale</span>
             </div>
           </div>
 
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '16px', flex: 1 }}>
-            Rezolvă subiecte în condiții fidele examenului național. Ai la dispoziție exclusiv adaptările CES oficiale aprobate, fără indicii sau explicații ajutătoare în timpul testului.
+            Rezolvă subiecte în ritmul tău, câte o singură întrebare pe ecran, cu feedback imediat după fiecare răspuns și recomandări clare de recapitulare la final.
           </p>
 
           <ul style={{ listStyle: 'none', padding: 0, marginBottom: '20px', fontSize: '0.9rem' }}>
+            <li style={{ marginBottom: '6px' }}>✓ <strong>O singură întrebare pe ecran</strong> (fără oboseală vizuală)</li>
             <li style={{ marginBottom: '6px' }}>✓ <strong>Timp de lucru adaptat</strong> (+60 min suplimentar)</li>
-            <li style={{ marginBottom: '6px' }}>✓ <strong>Citire audio a cerințelor</strong> (asistență aprobată)</li>
-            <li style={{ marginBottom: '6px' }}>✓ <strong>Condiții reale</strong> (fără indicii suplimentare)</li>
-            <li style={{ marginBottom: '6px' }}>✓ <strong>Raport detaliat de erori</strong> și lecții de reluat</li>
+            <li style={{ marginBottom: '6px' }}>✓ <strong>Citire audio a cerințelor</strong> și feedback imediat</li>
+            <li style={{ marginBottom: '6px' }}>✓ <strong>Plan de recapitulare</strong> cu lecții potrivite pentru tine</li>
           </ul>
 
           <button 
-            className="btn btn-primary" 
-            style={{ width: '100%', padding: '14px', fontSize: '1.05rem', backgroundColor: '#10B981' }}
+            className="btn btn-exam" 
+            style={{ width: '100%', padding: '14px', fontSize: '1.05rem' }}
             onClick={() => onSelectMode('exam')}
           >
             Intră în Modul de Examen ➔

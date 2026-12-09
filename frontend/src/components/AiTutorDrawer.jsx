@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { expandNounCases } from '../utils/textFormatters';
 
 export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -10,10 +11,17 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
     }
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen && messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, isLoading, isOpen]);
 
   const sendMessage = async (textToSend) => {
     const text = textToSend || inputMessage;
-    if (!text.trim()) return;
+    if (!text.trim() || isLoading) return;
 
     const userMsg = { sender: 'user', text };
     setMessages(prev => [...prev, userMsg]);
@@ -74,6 +82,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
             <span>🦉 Asistentul Lumi</span>
             <button
               onClick={() => setIsOpen(false)}
+              aria-label="Închide asistentul AI Lumi"
               style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'inherit' }}
             >
               ✕
@@ -83,7 +92,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
           <div className="ai-body">
             {messages.map((m, idx) => (
               <div key={idx} className={`chat-bubble ${m.sender}`}>
-                <div style={{ whiteSpace: 'pre-line' }}>{m.text}</div>
+                <div style={{ whiteSpace: 'pre-line' }}>{expandNounCases(m.text)}</div>
                 {m.guidelines && m.guidelines.length > 0 && (
                   <div style={{ marginTop: '8px', fontSize: '0.85rem', opacity: 0.9 }}>
                     <strong>Întrebări ajutătoare:</strong>
@@ -95,7 +104,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
                   </div>
                 )}
                 {m.encouragement && (
-                  <div style={{ marginTop: '6px', fontStyle: 'italic', fontSize: '0.82rem', color: '#166534' }}>
+                  <div style={{ marginTop: '6px', fontStyle: 'italic', fontSize: '0.82rem', color: 'var(--success-text)' }}>
                     💡 {m.encouragement}
                   </div>
                 )}
@@ -106,11 +115,13 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
                 <em>Lumi se gândește la cea mai simplă explicație... ✨</em>
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
 
           {/* Quick suggestions */}
           <div style={{ padding: '8px 12px', background: 'var(--bg-primary)', display: 'flex', gap: '6px', overflowX: 'auto' }}>
             <button
+              type="button"
               className="btn btn-secondary"
               style={{ fontSize: '0.75rem', padding: '4px 8px', whiteSpace: 'nowrap' }}
               onClick={() => sendMessage("Cum recunosc substantivul?")}
@@ -118,6 +129,15 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
               💡 Substantiv?
             </button>
             <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ fontSize: '0.75rem', padding: '4px 8px', whiteSpace: 'nowrap' }}
+              onClick={() => sendMessage("Cum recunosc cazurile substantivului?")}
+            >
+              🏷️ Cazuri?
+            </button>
+            <button
+              type="button"
               className="btn btn-secondary"
               style={{ fontSize: '0.75rem', padding: '4px 8px', whiteSpace: 'nowrap' }}
               onClick={() => sendMessage("Cum fac planul pentru compunere?")}
@@ -125,11 +145,20 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
               📝 Plan compunere?
             </button>
             <button
+              type="button"
               className="btn btn-secondary"
               style={{ fontSize: '0.75rem', padding: '4px 8px', whiteSpace: 'nowrap' }}
               onClick={() => sendMessage("Cum deosebesc diftongul de hiat?")}
             >
               🟡 Diftong vs Hiat?
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ fontSize: '0.75rem', padding: '4px 8px', whiteSpace: 'nowrap' }}
+              onClick={() => sendMessage("Cum recunosc figurile de stil?")}
+            >
+              🎨 Figuri de stil?
             </button>
           </div>
 
@@ -152,7 +181,12 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
                 fontFamily: 'inherit'
               }}
             />
-            <button type="submit" className="btn btn-primary" style={{ padding: '8px 14px' }}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ padding: '8px 14px' }}
+              disabled={isLoading || !inputMessage.trim()}
+            >
               Trimite
             </button>
           </form>

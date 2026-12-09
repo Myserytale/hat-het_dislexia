@@ -158,7 +158,7 @@ def seed_database():
         visual_scheme={
             "title": "Ghid Fonetic Vizual",
             "nodes": [
-                {"id": "f1", "label": "Grupuri de sunete", "color": "#FDE68A"},
+                {"id": "f1", "label": "Grupuri de sunete", "color": "#FDE68A", "description": "Sunete rostite împreună în aceeași silabă sau în silabe diferite"},
                 {"id": "f2", "label": "DIFTONG (Aceeași silabă)", "color": "#BAE6FD", "description": "Vocală + Semivocală (ex: soa-re)"},
                 {"id": "f3", "label": "HIAT (Silabe diferite)", "color": "#FECDD3", "description": "Vocală / Vocală (ex: a-ur)"},
                 {"id": "f4", "label": "TRIFTONG (Aceeași silabă)", "color": "#BBF7D0", "description": "3 sunete (ex: le-oai-că)"}
@@ -235,7 +235,7 @@ def seed_database():
         visual_scheme={
             "title": "Figuri de Stil Cheie",
             "nodes": [
-                {"id": "fg1", "label": "Figuri de Stil", "color": "#FDE68A"},
+                {"id": "fg1", "label": "Figuri de Stil", "color": "#FDE68A", "description": "Procedee expresive care dau textului mai multă forță și emoție"},
                 {"id": "fg2", "label": "EPITET", "color": "#BBF7D0", "description": "Adjectiv neobișnuit (ex: noapte adâncă)"},
                 {"id": "fg3", "label": "PERSONIFICARE", "color": "#BAE6FD", "description": "Comportament uman la obiecte (vântul plânge)"},
                 {"id": "fg4", "label": "METAFORĂ", "color": "#FBCFE8", "description": "Comparație fără «ca» (perlele dinților)"}

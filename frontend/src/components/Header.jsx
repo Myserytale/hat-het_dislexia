@@ -12,11 +12,22 @@ export default function Header({ activeTab, setActiveTab }) {
       paddingBottom: '16px',
       borderBottom: '2px solid var(--border-color)'
     }}>
-      <div 
-        onClick={() => setActiveTab('home')} 
-        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
+      <button
+        type="button"
+        onClick={() => setActiveTab('home')}
+        style={{
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          background: 'none',
+          border: 'none',
+          padding: 0,
+          textAlign: 'left',
+          fontFamily: 'inherit'
+        }}
       >
-        <span style={{ fontSize: '2rem' }}>📖</span>
+        <span style={{ fontSize: '2rem' }} aria-hidden="true">📖</span>
         <div>
           <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
             Hát-Hét Dislexia
@@ -25,7 +36,7 @@ export default function Header({ activeTab, setActiveTab }) {
             Evaluarea Națională • Limba și Literatura Română
           </p>
         </div>
-      </div>
+      </button>
 
       <nav style={{ display: 'flex', gap: '8px' }}>
         <button

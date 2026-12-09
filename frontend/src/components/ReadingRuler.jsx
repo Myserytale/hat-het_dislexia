@@ -8,12 +8,18 @@ export default function ReadingRuler() {
   useEffect(() => {
     if (!preferences.reading_ruler_enabled) return;
 
-    const handleMouseMove = (e) => {
-      setTopPos(e.clientY);
+    const handlePointerMove = (e) => {
+      if (typeof e.clientY === 'number') {
+        setTopPos(e.clientY);
+      }
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('mousemove', handlePointerMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('mousemove', handlePointerMove);
+    };
   }, [preferences.reading_ruler_enabled]);
 
   if (!preferences.reading_ruler_enabled) return null;

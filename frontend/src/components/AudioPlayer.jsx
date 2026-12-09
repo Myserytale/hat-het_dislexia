@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { buildSpeechText } from '../utils/textFormatters';
 
-export default function AudioPlayer({ text, label = "Ascultă textul" }) {
+export default function AudioPlayer({ text, label = "Ascultă textul", highlightKey }) {
   const { preferences } = useAccessibility();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+
+  const clearHighlight = (key = highlightKey || buildSpeechText(text)) => {
+    window.dispatchEvent(new CustomEvent('tts-clear', { detail: { highlightKey: key } }));
+  };
 
   useEffect(() => {
     // Stop speech when component unmounts or text changes
@@ -12,6 +17,7 @@ export default function AudioPlayer({ text, label = "Ascultă textul" }) {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
+      clearHighlight();
     };
   }, [text]);
 
@@ -30,24 +36,46 @@ export default function AudioPlayer({ text, label = "Ascultă textul" }) {
 
     window.speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    const cleanedText = buildSpeechText(text);
+    if (!cleanedText) return;
+
+    const utterance = new SpeechSynthesisUtterance(cleanedText);
     utterance.lang = 'ro-RO';
     utterance.rate = preferences.tts_speed || 0.9;
-    utterance.pitch = 1.0;
+    utterance.pitch = 1.05;
 
-    // Pick a Romanian voice if available
+    // Prefer a Romanian voice, favoring modern system voices when several are available.
     const voices = window.speechSynthesis.getVoices();
-    const roVoice = voices.find(v => v.lang.startsWith('ro'));
+    const roVoices = voices.filter(v => v.lang.toLowerCase().startsWith('ro'));
+    const roVoice = roVoices.find(v => /andrei|elena|microsoft|natural/i.test(v.name))
+      || roVoices.find(v => v.localService)
+      || roVoices[0];
     if (roVoice) {
       utterance.voice = roVoice;
     }
 
+    const key = highlightKey || cleanedText;
+    utterance.onboundary = (event) => {
+      if (typeof event.charIndex !== 'number') return;
+
+      const beforeWord = cleanedText.slice(0, event.charIndex);
+      const wordIndex = beforeWord.trim()
+        ? beforeWord.trim().split(/\s+/).length
+        : 0;
+
+      window.dispatchEvent(new CustomEvent('tts-word', {
+        detail: { highlightKey: key, wordIndex }
+      }));
+    };
+
     utterance.onend = () => {
+      clearHighlight(key);
       setIsPlaying(false);
       setIsPaused(false);
     };
 
     utterance.onerror = () => {
+      clearHighlight(key);
       setIsPlaying(false);
       setIsPaused(false);
     };
@@ -68,6 +96,7 @@ export default function AudioPlayer({ text, label = "Ascultă textul" }) {
   const stop = () => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
+      clearHighlight();
       setIsPlaying(false);
       setIsPaused(false);
     }

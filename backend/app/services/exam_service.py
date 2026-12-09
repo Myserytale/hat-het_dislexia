@@ -4,6 +4,8 @@ from typing import List, Dict, Tuple
 from sqlalchemy.orm import Session
 from app.models.entities import ExamModel, ExamResultModel, LessonModel
 from app.schemas.schemas import ExamSubmissionRequest, ExamResultResponse, MistakeItem, RecommendedLesson
+import re
+import unicodedata
 
 class ExamService:
     @staticmethod
@@ -27,11 +29,8 @@ class ExamService:
             correct_ans = q.get("correct_answer", "")
             user_ans = user_answers.get(qid, "").strip()
             
-            if q_type == "multiple_choice":
-                # Compare answers
-                is_correct = False
-                if user_ans and (user_ans == correct_ans or user_ans[0] == correct_ans[0]):
-                    is_correct = True
+            if q_type in ("multiple_choice", "short_answer"):
+                if ExamService.is_correct_answer(user_ans, correct_ans, q_type):
                     total_score += q_points
                 else:
                     points_lost = q_points
@@ -45,7 +44,7 @@ class ExamService:
                         section=q.get("section", "Subiectul I"),
                         prompt=q.get("prompt", ""),
                         user_answer=user_ans if user_ans else "(Necompletat)",
-                        correct_answer=correct_ans,
+                        correct_answer=correct_ans or "",
                         points_lost=points_lost,
                         rubric_explanation=q.get("rubric_explanation", ""),
                         related_lesson_id=rel_lesson,
@@ -162,3 +161,43 @@ class ExamService:
             recommendations=recommendations,
             feedback_message=feedback
         )
+
+    @staticmethod
+    def normalize_answer(answer: str) -> str:
+        text = unicodedata.normalize("NFD", answer.casefold())
+
+        text = "".join(
+            char for char in text
+            if not unicodedata.combining(char)
+        )
+
+        return " ".join(text.split())
+
+    @staticmethod
+    def is_correct_answer(
+        user_answer: str,
+        correct_answer: str,
+        question_type: str
+    ) -> bool:
+        user = ExamService.normalize_answer(user_answer)
+        correct = ExamService.normalize_answer(correct_answer or "")
+
+        if not user or not correct:
+            return False
+
+        if user == correct:
+            return True
+
+        if question_type == "multiple_choice":
+            user_choice = re.fullmatch(r"([a-d])[.)]?", user)
+            correct_choice = re.match(
+                r"^([a-d])[.)](?:\s|$)", correct
+            )
+
+            return bool(
+                user_choice
+                and correct_choice
+                and user_choice[1] == correct_choice[1]
+            )
+
+        return False

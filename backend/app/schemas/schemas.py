@@ -1,4 +1,4 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal
 from pydantic import BaseModel, Field
 
 # Lesson Schemas
@@ -120,15 +120,30 @@ class ExamResultResponse(BaseModel):
 
 # Accessibility Preferences
 class UserPreferences(BaseModel):
-    font_family: str = "OpenDyslexic"
-    font_size: int = 19
-    letter_spacing: float = 0.08
-    line_height: float = 1.85
-    color_theme: str = "pastel-cream"
+    font_family: Literal[
+        "OpenDyslexic",
+        "Lexend",
+        "Atkinson",
+        "System",
+        "Sans"
+    ] = "OpenDyslexic"
+
+    font_size: int = Field(default=19, ge=14, le=33)
+    letter_spacing: float = Field(default=0.08, ge=0.0, le=0.3)
+    line_height: float = Field(default=1.85, ge=1.2, le=2.5)
+
+    color_theme: Literal[
+        "pastel-cream",
+        "pastel-mint",
+        "pastel-peach",
+        "pastel-sky",
+        "pastel-dark"
+    ] = "pastel-cream"
+
     reading_ruler_enabled: bool = True
-    tts_speed: float = 0.9
+    tts_speed: float = Field(default=0.9, ge=0.5, le=1.5)
     syllable_highlight: bool = False
-    extra_time_minutes: int = 60
+    extra_time_minutes: int = Field(default=60, ge=0, le=60)
 
 # AI Assistant
 class AIAssistantRequest(BaseModel):

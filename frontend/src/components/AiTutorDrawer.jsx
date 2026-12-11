@@ -12,6 +12,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
+  const [sessionId] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
     if (isOpen && messagesEndRef.current) {
@@ -35,7 +36,8 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
         body: JSON.stringify({
           message: text,
           context_type: contextType,
-          current_topic: currentTopic
+          current_topic: currentTopic,
+          session_id: sessionId
         })
       });
 

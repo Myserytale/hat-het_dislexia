@@ -148,11 +148,76 @@ class UserPreferences(BaseModel):
 # AI Assistant
 class AIAssistantRequest(BaseModel):
     message: str
-    context_type: str = "lesson"  # "lesson", "essay_planning", "grammar_help"
+    context_type: str = "lesson"
     context_id: Optional[str] = None
     current_topic: Optional[str] = None
+    session_id: Optional[str] = None
 
 class AIAssistantResponse(BaseModel):
     reply: str
     guiding_questions: List[str] = []
     encouragement: str
+
+class TextSimplificationRequest(BaseModel):
+    text: str
+
+
+class TextSimplificationResponse(BaseModel):
+    original_text: str
+    simplified_text: str
+    key_words: List[str]
+    success: bool
+
+class SummaryRequest(BaseModel):
+    lesson_id: str
+
+
+class SummaryResponse(BaseModel):
+    summary: str
+    main_ideas: List[str]
+    key_words: List[str]
+    memory_tip: str
+    success: bool
+
+class QuizGenerationRequest(BaseModel):
+    lesson_id: str
+
+
+class GeneratedQuizQuestion(BaseModel):
+    question: str
+    options: List[str]
+    correct_index: int
+    hint: str
+    explanation: str
+
+
+class QuizGenerationResponse(BaseModel):
+    title: str
+    questions: List[GeneratedQuizQuestion]
+    success: bool
+
+class SchemaGenerationRequest(BaseModel):
+    lesson_id: Optional[str] = None
+    mode: str = "lesson"
+    schema_type: str = "detailed"
+    concept: Optional[str] = None
+    custom_text: Optional[str] = None
+
+class GeneratedSchemaNode(BaseModel):
+    id: str
+    label: str
+    color: str
+    description: str
+
+
+class GeneratedSchemaEdge(BaseModel):
+    from_node: str
+    to_node: str
+    relation: str
+
+
+class SchemaGenerationResponse(BaseModel):
+    title: str
+    nodes: List[GeneratedSchemaNode]
+    edges: List[GeneratedSchemaEdge]
+    success: bool

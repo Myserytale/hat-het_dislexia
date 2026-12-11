@@ -14,6 +14,8 @@ from pathlib import Path
 _TMP_DIR = tempfile.mkdtemp(prefix="hat_het_qa_")
 os.environ["DATABASE_URL"] = "sqlite:///" + (Path(_TMP_DIR) / "qa_test.db").as_posix()
 
+# Disable real LLM requests during automated testing
+os.environ["AI_ENABLED"] = "false"
 
 @atexit.register
 def _cleanup_tmp_db():

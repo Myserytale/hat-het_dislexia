@@ -1,0 +1,635 @@
+.ai-mindmap-container {
+  background: var(--bg-primary, #f8faf8);
+  border: 1px solid var(--border-color, #dce5dc);
+  border-radius: 18px;
+  padding: 20px;
+  margin-top: 16px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
+/* Header */
+
+.ai-mindmap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.ai-mindmap-header h3 {
+  font-size: 1.2em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.ai-mindmap-instructions {
+  color: var(--text-main, #24352e);
+  font-size: 0.9em;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+
+
+/* Controls */
+
+.ai-mindmap-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+
+/* Tree container */
+
+.ai-mindmap-scroll {
+  width: 100%;
+  padding: 20px 0;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+
+
+/* Tree structure */
+
+.ai-mindmap-tree,
+.ai-mindmap-children {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ai-mindmap-tree {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.ai-mindmap-tree > .ai-mindmap-item {
+  width: 100%;
+  padding-top: 0;
+}
+
+.ai-mindmap-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 18px 5px 0;
+  box-sizing: border-box;
+}
+
+.ai-mindmap-children {
+  display: flex;
+  position: relative;
+  justify-content: center;
+  width: 100%;
+  padding-top: 22px;
+  box-sizing: border-box;
+}
+
+
+/* Vertical connector */
+
+.ai-mindmap-children::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 22px;
+  border-left: 2px solid #718478;
+}
+
+
+/* Horizontal connectors */
+
+.ai-mindmap-children > .ai-mindmap-item::before,
+.ai-mindmap-children > .ai-mindmap-item::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 18px;
+  border-top: 2px solid #718478;
+}
+
+.ai-mindmap-children > .ai-mindmap-item::before {
+  right: 50%;
+}
+
+.ai-mindmap-children > .ai-mindmap-item::after {
+  left: 50%;
+  border-left: 2px solid #718478;
+}
+
+.ai-mindmap-children > .ai-mindmap-item:first-child::before {
+  border-top: none;
+}
+
+.ai-mindmap-children > .ai-mindmap-item:last-child::after {
+  border-top: none;
+}
+
+
+/* Single child */
+
+.ai-mindmap-children > .ai-mindmap-item:only-child::before {
+  display: none;
+}
+
+.ai-mindmap-children > .ai-mindmap-item:only-child::after {
+  border-top: none;
+}
+
+
+/* Relation label */
+
+.ai-mindmap-relation {
+  font-size: 0.75em;
+  color: var(--text-main, #304237);
+  text-align: center;
+  margin-bottom: 8px;
+  max-width: 100%;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+
+/* Node wrapper */
+
+.ai-mindmap-node-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* Concept node */
+
+.ai-mindmap-node {
+  font-family: inherit;
+  font-size: 0.95em;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.5;
+
+  color: #23332b;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 220px;
+  min-height: 58px;
+
+  padding: 12px 8px;
+
+  border: 2px solid #aebdb2;
+  border-radius: 14px;
+
+  cursor: pointer;
+  text-align: center;
+
+  box-sizing: border-box;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+
+  transition: box-shadow 0.15s ease;
+}
+
+.ai-mindmap-node:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+
+/* Root node */
+
+.ai-mindmap-root {
+  font-size: 1.1em;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 16px 28px;
+  border-width: 3px;
+  border-color: #617e6a;
+}
+
+
+/* Selected node */
+
+.ai-mindmap-selected {
+  outline: 3px solid #3c7250;
+  outline-offset: 3px;
+}
+
+
+/* Keyboard accessibility */
+
+.ai-mindmap-node:focus-visible,
+.ai-mindmap-toggle:focus-visible {
+  outline: 3px solid #245e94;
+  outline-offset: 4px;
+}
+
+
+/* Branch toggle */
+
+.ai-mindmap-toggle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 44px;
+  height: 44px;
+
+  background: var(--neutral-surface, #ffffff);
+  color: var(--text-main, #26352c);
+
+  border: 1px solid #718478;
+  border-radius: 50%;
+
+  font-size: 1.2rem;
+  font-weight: 700;
+
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+
+/* Explanation panel */
+
+.ai-mindmap-description {
+  margin-top: 24px;
+  padding: 20px;
+
+  background: var(--neutral-surface, #ffffff);
+
+  border: 2px solid var(--border-color, #dce5dc);
+  border-radius: 14px;
+}
+
+.ai-mindmap-description-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ai-mindmap-description h4 {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.ai-mindmap-description p {
+  margin: 16px 0;
+  line-height: 1.8;
+}
+
+
+/* Compact layout for narrow containers */
+
+@container (max-width: 1000px) {
+
+  .ai-mindmap-children {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 12px;
+    padding-left: 18px;
+    margin-top: 8px;
+    border-left: 2px solid #718478;
+  }
+
+  .ai-mindmap-children::before {
+    display: none;
+  }
+
+  .ai-mindmap-item {
+    width: 100%;
+    padding: 10px 0 0;
+    align-items: flex-start;
+  }
+
+  .ai-mindmap-tree > .ai-mindmap-item {
+    align-items: center;
+  }
+
+  .ai-mindmap-children > .ai-mindmap-item::before {
+    display: block;
+    top: 26px;
+    left: -18px;
+    right: auto;
+    width: 18px;
+    height: 0;
+    border: none;
+    border-top: 2px solid #718478;
+  }
+
+  .ai-mindmap-children > .ai-mindmap-item:first-child::before,
+  .ai-mindmap-children > .ai-mindmap-item:only-child::before {
+    display: block;
+    border-top: 2px solid #718478;
+  }
+
+  .ai-mindmap-children > .ai-mindmap-item::after {
+    display: none;
+  }
+
+  .ai-mindmap-node-wrapper {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .ai-mindmap-tree > .ai-mindmap-item > .ai-mindmap-node-wrapper {
+    justify-content: center;
+  }
+
+  .ai-mindmap-node {
+    width: auto;
+    max-width: 100%;
+    padding: 12px 16px;
+    text-align: left;
+  }
+
+  .ai-mindmap-toggle {
+    flex-shrink: 0;
+    margin-top: 0;
+  }
+
+  .ai-mindmap-relation {
+    text-align: left;
+  }
+
+  .ai-mindmap-root {
+    text-align: center;
+  }
+
+}
+
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+
+  .ai-mindmap-container {
+    padding: 12px;
+  }
+
+  .ai-mindmap-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ai-mindmap-node {
+    font-size: 0.9em;
+  }
+
+  .ai-mindmap-description {
+    padding: 14px;
+  }
+
+  .ai-mindmap-children {
+    padding-left: 12px;
+  }
+
+  .ai-mindmap-children > .ai-mindmap-item::before {
+    left: -12px;
+    width: 12px;
+  }
+
+}
+
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ai-mindmap-node {
+    transition: none;
+  }
+
+}
+
+/* Compact horizontal mind map */
+
+.ai-mindmap-scroll {
+  overflow-x: visible;
+  width: 100%;
+}
+
+.ai-mindmap-tree {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.ai-mindmap-tree > .ai-mindmap-item {
+  width: 100%;
+  align-items: center;
+}
+
+.ai-mindmap-item {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  align-items: center;
+  padding: 18px 3px 0;
+}
+
+.ai-mindmap-children {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  padding: 20px 0 0;
+  margin-top: 0;
+  border-left: none;
+}
+
+.ai-mindmap-children::before {
+  display: block;
+  top: 0;
+  left: 50%;
+  height: 20px;
+  border-left: 2px solid #718478;
+}
+
+.ai-mindmap-children > .ai-mindmap-item::before,
+.ai-mindmap-children > .ai-mindmap-item::after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 18px;
+  border: none;
+  border-top: 2px solid #718478;
+}
+
+.ai-mindmap-children > .ai-mindmap-item::before {
+  left: auto;
+  right: 50%;
+}
+
+.ai-mindmap-children > .ai-mindmap-item::after {
+  left: 50%;
+  right: auto;
+  border-left: 2px solid #718478;
+}
+
+.ai-mindmap-children > .ai-mindmap-item:first-child::before {
+  border-top: none;
+}
+
+.ai-mindmap-children > .ai-mindmap-item:last-child::after {
+  border-top: none;
+}
+
+.ai-mindmap-children > .ai-mindmap-item:only-child::before {
+  display: none;
+}
+
+.ai-mindmap-node-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ai-mindmap-node {
+  width: 100%;
+  max-width: 200px;
+  min-width: 0;
+  min-height: 48px;
+
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.4;
+
+  padding: 10px 6px;
+
+  text-align: center;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+
+  border-radius: 12px;
+}
+
+.ai-mindmap-root {
+  width: auto;
+  max-width: 100%;
+  font-size: 1em;
+  padding: 14px 24px;
+}
+
+.ai-mindmap-relation {
+  font-size: 0.65em;
+  letter-spacing: normal;
+  text-align: center;
+  margin-bottom: 6px;
+  max-width: 100%;
+}
+
+.ai-mindmap-toggle {
+  width: 44px;
+  height: 44px;
+  margin-top: 4px;
+}
+
+/* Compact tree on smaller screens */
+
+@container (max-width: 600px) {
+  .ai-mindmap-item {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .ai-mindmap-node {
+    padding: 8px 4px;
+    font-size: 0.8em;
+  }
+
+  .ai-mindmap-relation {
+    font-size: 0.6em;
+  }
+
+  .ai-mindmap-root {
+    font-size: 0.95em;
+    padding: 12px 18px;
+  }
+}
+/* Adaptive branch sizing */
+
+.ai-mindmap-item {
+  flex-basis: 0;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.ai-mindmap-node {
+  max-width: 240px;
+  padding: 12px 8px;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+.ai-mindmap-root {
+  max-width: 100%;
+  padding: 14px 24px;
+}
+
+/* Improved mind map readability */
+
+.ai-mindmap-item {
+  min-width: 0;
+  flex-basis: 0;
+}
+
+.ai-mindmap-node {
+  width: 100%;
+  max-width: 260px;
+
+  padding: 12px 6px;
+
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.ai-mindmap-root {
+  width: auto;
+  max-width: 100%;
+  padding: 14px 24px;
+}
+
+.ai-mindmap-relation {
+  word-break: normal;
+  overflow-wrap: normal;
+  letter-spacing: normal;
+}
+
+.ai-mindmap-children > .ai-mindmap-item {
+  padding-left: 3px;
+  padding-right: 3px;
+}

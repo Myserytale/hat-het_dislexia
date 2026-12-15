@@ -1,18 +1,22 @@
-from app.models.entities import LessonModel, ExamModel, UserPreferenceModel
-from app.core.database import SessionLocal, Base, engine
+from app.models.entities import LessonModel, ExamModel, UserPreferenceModel, StudentProfileModel
+from app.core.database import SessionLocal
+
+DEFAULT_STUDENT_ID = "default"
+
 
 def seed_database():
-    Base.metadata.create_all(bind=engine)
+    """Idempotent seeding: upserts every lesson/exam by id (new content reaches existing
+    databases), creates the default student + preferences only if missing (never overwrites
+    a student's saved settings). Expects the schema to exist (`alembic upgrade head`)."""
     db = SessionLocal()
 
-    # Check if already seeded
-    if db.query(LessonModel).first():
-        db.close()
-        return
+    if not db.get(StudentProfileModel, DEFAULT_STUDENT_ID):
+        db.add(StudentProfileModel(id=DEFAULT_STUDENT_ID, display_name="Elev"))
+        db.flush()
 
-    # Seed User Preferences default
     default_prefs = UserPreferenceModel(
         id="default",
+        student_id=DEFAULT_STUDENT_ID,
         font_family="OpenDyslexic",
         font_size=19,
         letter_spacing=0.08,
@@ -23,7 +27,8 @@ def seed_database():
         syllable_highlight=False,
         extra_time_minutes=60
     )
-    db.add(default_prefs)
+    if not db.get(UserPreferenceModel, "default"):
+        db.add(default_prefs)
 
     # 1. Lesson: Substantivul
     lesson_substantiv = LessonModel(
@@ -312,10 +317,10 @@ def seed_database():
         }
     )
 
-    db.add(lesson_substantiv)
-    db.add(lesson_fonetica)
-    db.add(lesson_figuri)
-    db.add(lesson_redactare)
+    db.merge(lesson_substantiv)
+    db.merge(lesson_fonetica)
+    db.merge(lesson_figuri)
+    db.merge(lesson_redactare)
 
     # 5. Exam: Simulare Model Evaluarea Națională 2025 (Limba Română)
     exam_sim = ExamModel(
@@ -487,15 +492,19 @@ def seed_database():
                 "rubric_explanation": "Punctajul se acordă pentru: conținut (12p) + redactare și ortografie (8p).",
                 "related_lesson_id": "textul-narativ-compunere",
                 "topic": "Redactare compunere narativă",
+                "essay_keywords": [["padur", "parc"], ["animal", "caine", "catel", "pisic", "pisoi", "papagal", "iepur", "hamster"]],
                 "audio_prompt": "Subiectul II. Scrie o compunere narativă de cel puțin 150 de cuvinte despre o întâmplare alături de un animal de companie."
             }
         ]
     )
 
-    db.add(exam_sim)
+    db.merge(exam_sim)
     db.commit()
     db.close()
-    print("Database seeded successfully with dyslexia-tailored content!")
+
 
 if __name__ == "__main__":
+    from app.core.database import run_migrations
+    run_migrations()
     seed_database()
+    print("Database seeded successfully with dyslexia-tailored content!")

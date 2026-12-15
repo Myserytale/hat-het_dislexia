@@ -1,4 +1,5 @@
-from typing import List, Optional, Dict, Any, Literal
+from datetime import datetime
+from typing import Annotated, List, Optional, Dict, Any, Literal
 from pydantic import BaseModel, Field
 
 # Lesson Schemas
@@ -69,6 +70,10 @@ class ExamQuestion(BaseModel):
     related_lesson_id: str
     topic: str
     audio_prompt: Optional[str] = None
+    # essay only: groups of word stems, a group is satisfied if any stem appears (kept secret in exam mode)
+    essay_keywords: Optional[List[List[str]]] = None
+    # short_answer only: extra accepted spellings/variants (kept secret in exam mode)
+    accepted_answers: Optional[List[str]] = None
 
 class ExamSummary(BaseModel):
     id: str
@@ -84,9 +89,13 @@ class ExamDetail(ExamSummary):
 
 # Exam Submission & Results
 class ExamSubmissionRequest(BaseModel):
-    exam_id: str
-    student_name: str = "Elev"
-    answers: Dict[str, str]  # question_id -> user answer string
+    exam_id: str = Field(max_length=100)
+    student_name: str = Field(default="Elev", max_length=100)
+    # question_id -> user answer string (an essay is at most ~20k characters)
+    answers: Dict[str, Annotated[str, Field(max_length=20000)]]
+    duration_seconds: Optional[int] = Field(default=None, ge=0, le=24 * 3600)
+    # CES accommodations the student actually used, e.g. {"extra_time_minutes": 60, "audio": true}
+    accommodations_used: Dict[str, Any] = {}
 
 class MistakeItem(BaseModel):
     question_id: str
@@ -117,6 +126,69 @@ class ExamResultResponse(BaseModel):
     mistakes: List[MistakeItem]
     recommendations: List[RecommendedLesson]
     feedback_message: str
+    student_id: Optional[str] = None
+    duration_seconds: Optional[int] = None
+    accommodations_used: Dict[str, Any] = {}
+    created_at: Optional[datetime] = None
+
+
+class ExamAttemptSummary(BaseModel):
+    result_id: str
+    exam_id: str
+    student_id: Optional[str] = None
+    student_name: str
+    total_score: float
+    max_score: float
+    passed: bool
+    mistakes_count: int
+    duration_seconds: Optional[int] = None
+    created_at: datetime
+
+
+class ExamHistoryStats(BaseModel):
+    attempts: int
+    best_score: Optional[float] = None
+    average_score: Optional[float] = None
+    latest_score: Optional[float] = None
+    first_score: Optional[float] = None
+    improvement: Optional[float] = None  # latest - first
+
+
+class ExamHistoryResponse(BaseModel):
+    attempts: List[ExamAttemptSummary]
+    stats: ExamHistoryStats
+
+
+# Student profiles & lesson progress
+class StudentProfileCreate(BaseModel):
+    display_name: str = Field(default="Elev", min_length=1, max_length=100)
+
+
+class StudentProfile(BaseModel):
+    id: str
+    display_name: str
+    created_at: datetime
+
+
+class LessonProgressUpdate(BaseModel):
+    completed_chunks: List[Annotated[int, Field(ge=1, le=100)]] = Field(default=[], max_length=100)
+    quiz_scores: Dict[str, bool] = {}  # chunk_index -> answered correctly
+    completed: bool = False
+
+
+class LessonProgress(LessonProgressUpdate):
+    lesson_id: str
+    updated_at: Optional[datetime] = None
+
+
+class ProgressOverview(BaseModel):
+    student_id: str
+    items: List[LessonProgress]
+    completed_lessons: int
+    total_lessons: int
+    percent_complete: float
+    recommended_lessons: List[str]  # from the latest exam result
+    recommended_completed: int
 
 # Accessibility Preferences
 class UserPreferences(BaseModel):
@@ -128,7 +200,7 @@ class UserPreferences(BaseModel):
         "Sans"
     ] = "OpenDyslexic"
 
-    font_size: int = Field(default=19, ge=14, le=33)
+    font_size: int = Field(default=19, ge=14, le=32)
     letter_spacing: float = Field(default=0.08, ge=0.0, le=0.3)
     line_height: float = Field(default=1.85, ge=1.2, le=2.5)
 
@@ -146,12 +218,19 @@ class UserPreferences(BaseModel):
     extra_time_minutes: int = Field(default=60, ge=0, le=60)
 
 # AI Assistant
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
 class AIAssistantRequest(BaseModel):
     message: str
-    context_type: str = "lesson"
-    context_id: Optional[str] = None
+    context_type: str = "lesson"  # "lesson", "essay_planning", "grammar_help"; "exam" is refused (CES)
+    context_id: Optional[str] = None  # lesson_id the student is reading -> grounding
     current_topic: Optional[str] = None
     session_id: Optional[str] = None
+    # Last turns of the conversation (oldest first); only the last 8 are used.
+    history: List[ChatTurn] = Field(default=[], max_length=50)
 
 class AIAssistantResponse(BaseModel):
     reply: str
@@ -221,3 +300,21 @@ class SchemaGenerationResponse(BaseModel):
     nodes: List[GeneratedSchemaNode]
     edges: List[GeneratedSchemaEdge]
     success: bool
+
+
+class EssayFeedbackRequest(BaseModel):
+    result_id: str = Field(max_length=64)
+    question_id: Optional[str] = Field(default=None, max_length=50)  # default: the exam's first essay
+
+
+class EssayFeedbackResponse(BaseModel):
+    result_id: str
+    question_id: str
+    word_count: int
+    paragraphs: int
+    lexical_diversity: float
+    keyword_coverage: float
+    strengths: List[str]
+    improvements: List[str]
+    next_steps: List[str]
+    source: Literal["llm", "heuristic"]

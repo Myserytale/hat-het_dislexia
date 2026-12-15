@@ -1,3 +1,4 @@
+import re
 import unicodedata
 
 
@@ -33,14 +34,42 @@ class Guardrails:
             if unicodedata.category(char) != "Mn"
         )
 
+    # Paraphrases, matched on the "flat" form: no diacritics, hyphens -> spaces, single spaces.
+    DIRECT_ANSWER_REGEXES = [
+        re.compile(p) for p in (
+            r"\bda mi (doar |direct )?(raspuns|rezolvar|varianta|solutia)",
+            r"\bspune mi (doar |direct )?(raspuns|rezolvar|varianta|solutia|ce (sa )?scriu)",
+            r"\b(care|ce) (e|este) (raspunsul|rezolvarea|solutia|varianta (corecta|buna))",
+            r"\brezolva (mi |tu )?(exercitiul|subiectul|tema|problema|testul|cerinta|intrebarea|simularea)",
+            r"\bfa mi (tema|exercitiul|compunerea|eseul)",
+            r"\b(scrie|redacteaza|compune) (mi |tu )?(compunerea|eseul|textul|lucrarea|subiectul)",
+            r"\b(in locul meu|pentru mine)\b.*\b(compuner|eseu|tema|exercitiu|subiect)",
+            r"\b(compuner|eseu|tema|exercitiu|subiect)\w*\b.*\b(in locul meu|pentru mine)\b",
+            r"\bdoar raspuns",
+            r"\bfara explicati",
+        )
+    ]
+
+    @staticmethod
+    def flatten(text: str) -> str:
+        return " ".join(Guardrails.normalize(text).replace("-", " ").split())
+
     @staticmethod
     def requests_direct_answer(message: str) -> bool:
 
         normalized_message = Guardrails.normalize(message)
 
-        return any(
+        if any(
             pattern in normalized_message
             for pattern in Guardrails.DIRECT_ANSWER_PATTERNS
+        ):
+            return True
+
+        flat = Guardrails.flatten(message)
+
+        return any(
+            regex.search(flat)
+            for regex in Guardrails.DIRECT_ANSWER_REGEXES
         )
 
     @staticmethod

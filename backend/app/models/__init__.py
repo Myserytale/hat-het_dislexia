@@ -1,3 +1,7 @@
-from app.models.entities import LessonModel, ExamModel, ExamResultModel, UserPreferenceModel
+from app.models.entities import (
+    ExamModel, ExamResultModel, LessonModel, LessonProgressModel, StudentProfileModel, UserPreferenceModel,
+)
 
-__all__ = ["LessonModel", "ExamModel", "ExamResultModel", "UserPreferenceModel"]
+__all__ = [
+    "ExamModel", "ExamResultModel", "LessonModel", "LessonProgressModel", "StudentProfileModel", "UserPreferenceModel",
+]

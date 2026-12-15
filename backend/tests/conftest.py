@@ -26,6 +26,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
+from app.core.database import run_migrations  # noqa: E402
 from app.seed_data import seed_database  # noqa: E402
 
 EXAM_ID = "simulare-en-romana-model-1"
@@ -41,17 +42,48 @@ CORRECT_MC_ANSWERS = {
     "q7": "C. Neutru",
 }
 
-# Compunere validă: exact 150 de cuvinte
-ESSAY_150 = " ".join(["cuvânt"] * 150)
+# Text narativ variat (vocabular bogat, tema: pădure + animal de companie), folosit ca sursă pentru
+# compuneri de lungime exactă care respectă baremul (3 paragrafe, fără repetiții, tema respectată).
+_ESSAY_SOURCE = (
+    "Într-o dimineață senină de octombrie am pornit spre pădurea de lângă satul bunicilor împreună cu "
+    "câinele meu Azor. Frunzele ruginii foșneau sub tălpi, iar aerul rece mirosea a ciuperci și a "
+    "mușchi umed. Azor alerga vesel înainte, adulmecând fiecare cărare ascunsă printre tufișuri. "
+    "Deodată, prietenul meu patruped s-a oprit brusc lângă un stejar bătrân și a început să latre "
+    "neliniștit. M-am apropiat încet și am descoperit un pui de căprioară prins între crengi uscate. "
+    "Animalul tremura speriat, cu ochii mari și umezi, privindu-ne fără să se miște. Am îngenuncheat "
+    "cu grijă, am vorbit liniștit și am desfăcut ramurile una câte una, fără grabă. Azor stătea "
+    "cuminte alături, parcă înțelegând că trebuie să fie răbdător. După câteva minute lungi, micuța "
+    "viețuitoare s-a ridicat stângaci pe picioarele subțiri și a fugit spre luminiș, unde o aștepta "
+    "mama ei. Am rămas amândoi nemișcați, urmărind cum dispar printre trunchiurile înalte ale "
+    "fagilor. Pe drumul de întoarcere soarele cobora domol peste dealuri, colorând cerul în nuanțe "
+    "de portocaliu și violet. Simțeam o bucurie caldă în piept, ca și cum aș fi primit un dar "
+    "neprețuit. Am mângâiat blana moale a lui Azor și i-am promis o recompensă gustoasă acasă. "
+    "Aventura aceasta m-a învățat că bunătatea și răbdarea pot salva o viață, iar un prieten "
+    "credincios face orice drum mai frumos. De atunci, ori de câte ori trec pe lângă stejarul "
+    "acela, îmi amintesc privirea recunoscătoare a puiului și zâmbesc fericit, mulțumit că "
+    "am ales să ajut în loc să trec nepăsător mai departe spre casă."
+).split()
 
 
 def make_essay(words: int) -> str:
-    """Generează un text cu un număr exact de cuvinte."""
-    return " ".join(["cuvânt"] * words)
+    """Compunere cu exact `words` cuvinte, în 3 paragrafe (Introducere / Cuprins / Încheiere)."""
+    tokens = [_ESSAY_SOURCE[i % len(_ESSAY_SOURCE)] for i in range(words)]
+    a, b = words // 3, 2 * words // 3
+    return "\n\n".join(" ".join(part) for part in (tokens[:a], tokens[a:b], tokens[b:]) if part)
+
+
+def make_repetitive_essay(words: int) -> str:
+    """Text de umplutură (aceeași propoziție repetată), fără paragrafe."""
+    sentence = "Am fost în pădure cu câinele meu. ".split()
+    return " ".join(sentence[i % len(sentence)] for i in range(words))
+
+
+ESSAY_150 = make_essay(150)
 
 
 @pytest.fixture(scope="session", autouse=True)
 def _seeded_database():
+    run_migrations()
     seed_database()
     yield
 

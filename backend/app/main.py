@@ -11,16 +11,18 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
-from app.core.database import Base, engine
+from app.core.database import engine, run_migrations
 from app.seed_data import seed_database
 from app.api import api_router
+from app.services.ai_tutor import ai_mode
+from app.services.ai.llm_client import LLMClient
 
 logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize DB schema & seed data
-    Base.metadata.create_all(bind=engine)
+    # Apply Alembic migrations, then idempotently seed curriculum content
+    run_migrations()
     seed_database()
     yield
 
@@ -63,7 +65,8 @@ def health_check():
         "version": settings.VERSION,
         "database": "connected",
         "db_dialect": engine.dialect.name,
-        "ai_mode": "heuristic"
+        "ai_mode": ai_mode(),
+        "ai_provider": LLMClient.configured_provider() if ai_mode() == "llm" else None
     }
 
 # Serve frontend build if exists

@@ -2,7 +2,7 @@
 Teste pentru logica de notare a simulării (ExamService) conform baremului.
 
 Acoperă: punctele din oficiu, notarea alegerilor multiple, pragurile compunerii
-(Subiectul II: 150 / 80 / 10 cuvinte), pragul de promovare, mesajele de feedback,
+(Subiectul II: barem compunere), pragul de promovare, mesajele de feedback,
 persistența rezultatelor și gestionarea erorilor.
 """
 import pytest
@@ -10,8 +10,10 @@ import pytest
 from conftest import CORRECT_MC_ANSWERS, EXAM_ID, make_essay
 
 EX_OFFICIO = 10.0
-MC_POINTS = 6.0
-ESSAY_POINTS = 20.0
+# Barem model 1 (MEC): Subiectul I A = 3 x 10p, Subiectul I B = 4 x 7,5p, Subiectul II = 30p
+MC_POINTS = {"q1": 10.0, "q2": 10.0, "q3": 10.0, "q4": 7.5, "q5": 7.5, "q6": 7.5, "q7": 7.5}
+MC_TOTAL = sum(MC_POINTS.values())  # 60
+ESSAY_POINTS = 30.0
 
 
 # --------------------------------------------------------------------------- #
@@ -43,9 +45,9 @@ def test_perfect_submission_has_no_mistakes(submit, perfect_answers):
 
 
 def test_perfect_submission_score_matches_rubric_sum(submit, perfect_answers):
-    """7 x 6p (alegere multiplă) + 20p (compunere) + 10p oficiu = 72p cu baremul curent."""
+    """60p (Subiectul I) + 30p (compunere) + 10p oficiu = 100p."""
     body = submit(perfect_answers).json()
-    assert body["total_score"] == 7 * MC_POINTS + ESSAY_POINTS + EX_OFFICIO
+    assert body["total_score"] == MC_TOTAL + ESSAY_POINTS + EX_OFFICIO == 100.0
 
 
 def test_perfect_submission_recommends_a_lesson_anyway(submit, perfect_answers):
@@ -59,15 +61,15 @@ def test_perfect_submission_recommends_a_lesson_anyway(submit, perfect_answers):
 # Alegere multiplă
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("qid", sorted(CORRECT_MC_ANSWERS))
-def test_each_single_wrong_mc_answer_costs_exactly_six_points(submit, perfect_answers, qid):
+def test_each_single_wrong_mc_answer_costs_exactly_its_points(submit, perfect_answers, qid):
     perfect = submit(perfect_answers).json()["total_score"]
     answers = dict(perfect_answers)
     answers[qid] = "D. răspuns greșit" if not CORRECT_MC_ANSWERS[qid].startswith("D") else "A. greșit"
     body = submit(answers).json()
-    assert body["total_score"] == perfect - MC_POINTS
+    assert body["total_score"] == perfect - MC_POINTS[qid]
     assert body["mistakes_count"] == 1
     assert body["mistakes"][0]["question_id"] == qid
-    assert body["mistakes"][0]["points_lost"] == MC_POINTS
+    assert body["mistakes"][0]["points_lost"] == MC_POINTS[qid]
 
 
 def test_mc_answer_with_only_the_letter_is_accepted(submit, perfect_answers):
@@ -122,17 +124,17 @@ def _essay_result(submit, words):
     [
         (0, 0.0),        # necompletat
         (10, 0.0),       # limita: <= 10 cuvinte => 0p
-        (11, 7.0),       # un singur paragraf scurt: lungime 20%, fără structură
-        (79, 13.5),      # ultima valoare sub pragul de 80 (lungime 20%)
-        (80, 17.5),      # prag parțial: lungime 70%, restul baremului îndeplinit
-        (149, 17.5),     # ultima valoare sub 150
-        (150, 20.0),     # prag complet
-        (400, 20.0),     # mult peste prag
+        (11, 10.5),      # fără paragrafe, temă parțială: 35,5% din 30p
+        (79, 20.5),      # ultima valoare sub pragul de 80 (lungime 20%)
+        (80, 26.5),      # prag parțial: lungime 70%, restul baremului îndeplinit
+        (149, 26.5),     # ultima valoare sub 150
+        (150, 30.0),     # prag complet
+        (400, 30.0),     # mult peste prag
     ],
 )
 def test_essay_word_count_thresholds(submit, words, expected_essay_points):
     body = _essay_result(submit, words)
-    expected_total = EX_OFFICIO + 7 * MC_POINTS + expected_essay_points
+    expected_total = EX_OFFICIO + MC_TOTAL + expected_essay_points
     assert body["total_score"] == expected_total
 
 
@@ -141,7 +143,7 @@ def test_essay_under_150_words_generates_mistake_with_points_lost(submit):
     assert body["mistakes_count"] == 1
     mistake = body["mistakes"][0]
     assert mistake["question_id"] == "q8"
-    assert mistake["points_lost"] == pytest.approx(2.5)  # 20 - 17.5
+    assert mistake["points_lost"] == pytest.approx(3.5)  # 30 - 26.5
     assert "100 cuvinte" in mistake["user_answer"]
     assert "sub limita de 150" in mistake["rubric_explanation"]
 
@@ -200,42 +202,28 @@ def test_off_topic_essay_loses_topic_points(submit):
 # Prag de promovare & feedback
 # --------------------------------------------------------------------------- #
 def test_passed_flag_is_true_at_or_above_50_points(submit):
-    # 10 oficiu + 6*4 (mc) + 20 (eseu) = 54 => promovat
-    answers = {k: v for k, v in list(CORRECT_MC_ANSWERS.items())[:4]}
-    answers["q8"] = make_essay(150)
-    body = submit(answers).json()
-    assert body["total_score"] == 54.0
+    # 10 oficiu + 10 (q1) + 30 (eseu) = 50 => promovat (pragul exact)
+    body = submit({"q1": CORRECT_MC_ANSWERS["q1"], "q8": make_essay(150)}).json()
+    assert body["total_score"] == 50.0
     assert body["passed"] is True
 
 
 def test_passed_flag_is_false_below_50_points(submit):
-    # 10 oficiu + 6*3 (mc) + 20 (eseu) = 48 => nepromovat
-    answers = {k: v for k, v in list(CORRECT_MC_ANSWERS.items())[:3]}
-    answers["q8"] = make_essay(150)
-    body = submit(answers).json()
-    assert body["total_score"] == 48.0
+    # 10 oficiu + 7,5 (q4) + 30 (eseu) = 47,5 => nepromovat
+    body = submit({"q4": CORRECT_MC_ANSWERS["q4"], "q8": make_essay(150)}).json()
+    assert body["total_score"] == 47.5
     assert body["passed"] is False
-
-
-def test_passed_flag_boundary_exactly_50_points(submit):
-    # 10 + 6*4 (24) + 14 (eseu parțial) = 48 ; 10 + 6*5 (30) + 4 (eseu scurt) = 44
-    # nu există combinație exactă de 50p; verificăm monotonia în jurul pragului
-    below = submit({"q1": CORRECT_MC_ANSWERS["q1"], "q2": CORRECT_MC_ANSWERS["q2"],
-                    "q3": CORRECT_MC_ANSWERS["q3"], "q8": make_essay(150)}).json()
-    above = submit({"q1": CORRECT_MC_ANSWERS["q1"], "q2": CORRECT_MC_ANSWERS["q2"],
-                    "q3": CORRECT_MC_ANSWERS["q3"], "q4": CORRECT_MC_ANSWERS["q4"],
-                    "q8": make_essay(150)}).json()
-    assert below["passed"] is False and above["passed"] is True
-    assert above["total_score"] > below["total_score"]
 
 
 @pytest.mark.parametrize(
     "answers_builder, expected_prefix",
     [
-        (lambda: {}, "Important este că ai terminat"),                      # < 50
+        (lambda: {}, "Important este că ai terminat"),                      # 10 => < 50
+        (lambda: {**dict(list(CORRECT_MC_ANSWERS.items())[:2]),
+                  "q8": make_essay(150)}, "Bun efort"),                      # 60 => [50, 70)
         (lambda: {**dict(list(CORRECT_MC_ANSWERS.items())[:4]),
-                  "q8": make_essay(150)}, "Bun efort"),                      # 54 => [50, 70)
-        (lambda: {**CORRECT_MC_ANSWERS, "q8": make_essay(150)}, "Foarte bine"),  # 72 => [70, 85)
+                  "q8": make_essay(150)}, "Foarte bine"),                    # 77,5 => [70, 85)
+        (lambda: {**CORRECT_MC_ANSWERS, "q8": make_essay(150)}, "Excelent"),  # 100 => >= 85
     ],
 )
 def test_feedback_message_matches_score_band(submit, answers_builder, expected_prefix):

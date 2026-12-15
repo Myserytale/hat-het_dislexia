@@ -12,6 +12,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [targetLessonId, setTargetLessonId] = useState(null);
   const [examResult, setExamResult] = useState(null);
+  const [examRunning, setExamRunning] = useState(false);
 
   const handleSelectMode = (mode) => {
     setActiveTab(mode);
@@ -39,11 +40,12 @@ export default function App() {
   return (
     <AccessibilityProvider>
       <ReadingRuler />
+      <a href="#main-content" className="skip-link">Sari la conținut</a>
       <div className="app-container">
-        <Header activeTab={activeTab} setActiveTab={setActiveTab} />
-        <AccessibilityBar />
+        <Header activeTab={activeTab} setActiveTab={handleSelectMode} />
+        <AccessibilityBar examMode={examRunning} />
 
-        <main>
+        <main id="main-content" tabIndex={-1}>
           {activeTab === 'home' && (
             <Home onSelectMode={handleSelectMode} />
           )}
@@ -56,7 +58,7 @@ export default function App() {
           )}
 
           {activeTab === 'exam' && (
-            <ExamMode onExamSubmitted={handleExamSubmitted} />
+            <ExamMode onExamSubmitted={handleExamSubmitted} onRunningChange={setExamRunning} />
           )}
 
           {activeTab === 'results' && (
@@ -68,7 +70,7 @@ export default function App() {
           )}
         </main>
 
-        <footer style={{
+        <footer className="no-print" style={{
           marginTop: '60px',
           paddingTop: '20px',
           borderTop: '1px solid var(--border-color)',

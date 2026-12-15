@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime, timezone
 from typing import List, Dict, Tuple
 from sqlalchemy.orm import Session
 from app.models.entities import ExamModel, ExamResultModel, LessonModel
@@ -144,7 +143,7 @@ class ExamService:
             user_answers=submission.answers,
             mistakes=[m.model_dump() for m in mistakes],
             recommendations=[r.model_dump() for r in recommendations],
-            created_at=datetime.now(timezone.utc).isoformat()
+            feedback_message=feedback,
         )
         db.add(result_record)
         db.commit()

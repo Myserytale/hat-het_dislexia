@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
-from app.core.database import Base, engine
+from app.core.database import engine, run_migrations
 from app.seed_data import seed_database
 from app.api import api_router
 
@@ -19,8 +19,8 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize DB schema & seed data
-    Base.metadata.create_all(bind=engine)
+    # Apply Alembic migrations, then idempotently seed curriculum content
+    run_migrations()
     seed_database()
     yield
 

@@ -1,55 +1,55 @@
-version: '3.8'
+# SQLite (default):        docker compose up -d --build            -> http://localhost:3000
+# PostgreSQL:              set DATABASE_URL (see .env.example), then
+#                          docker compose --profile postgres up -d --build
+name: hat-het-dislexia
 
 services:
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: hat_het_backend
+    build: ./backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     environment:
-      - DATABASE_URL=sqlite:///./hat_het_dislexia.db
-      - PROJECT_NAME=Hát-Hét Dislexia
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/hat_het_dislexia.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-20}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes:
-      - ./backend/hat_het_dislexia.db:/app/hat_het_dislexia.db
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
+      - backend_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false   # only when the "postgres" profile is active
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: hat_het_frontend
+    build: ./frontend
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "3000:80"
+      - "${FRONTEND_PORT:-3000}:8080"
     depends_on:
       backend:
         condition: service_healthy
 
-  # Optional PostgreSQL service for production or advanced testing
   postgres:
     image: postgres:16-alpine
-    container_name: hat_het_postgres
     restart: unless-stopped
-    profiles:
-      - postgres
+    profiles: [postgres]
     environment:
-      POSTGRES_USER: hat_het_user
-      POSTGRES_PASSWORD: hat_het_password
-      POSTGRES_DB: hat_het_db
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-hat_het_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hat_het_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hat_het_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
+  backend_data:
   postgres_data:

@@ -80,7 +80,7 @@ def test_history_is_scoped_to_student_and_reports_kpis(client, student):
 
     other = client.post("/api/students", json={}).json()["id"]
     assert client.get("/api/exams/results", headers={"X-Student-Id": other}).json()["stats"]["attempts"] == 0
-    assert client.get(f"/api/exams/results?exam_id=nu-exista", headers=student).json()["attempts"] == []
+    assert client.get("/api/exams/results?exam_id=nu-exista", headers=student).json()["attempts"] == []
 
 
 def test_history_filter_by_student_name(client, submit):
@@ -150,16 +150,16 @@ def test_progress_validation(client, student):
 # Lesson search & filters
 # --------------------------------------------------------------------------- #
 def test_lessons_search_ignores_diacritics_and_case(client):
-    ids = [l["id"] for l in client.get("/api/lessons", params={"q": "SILABA"}).json()]
+    ids = [lesson["id"] for lesson in client.get("/api/lessons", params={"q": "SILABA"}).json()]
     assert "fonetica-diftong-triftong-hiat" in ids
 
 
 def test_lessons_filter_by_tag_and_difficulty(client):
     by_tag = client.get("/api/lessons", params={"tag": "fonetica"}).json()
-    assert [l["id"] for l in by_tag] == ["fonetica-diftong-triftong-hiat"]
+    assert [lesson["id"] for lesson in by_tag] == ["fonetica-diftong-triftong-hiat"]
     difficulty = client.get("/api/lessons").json()[0]["difficulty"]
-    assert all(l["difficulty"] == difficulty
-               for l in client.get("/api/lessons", params={"difficulty": difficulty}).json())
+    assert all(lesson["difficulty"] == difficulty
+               for lesson in client.get("/api/lessons", params={"difficulty": difficulty}).json())
     assert client.get("/api/lessons", params={"q": "zzzz-nimic"}).json() == []
 
 

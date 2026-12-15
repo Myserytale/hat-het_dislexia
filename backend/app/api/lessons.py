@@ -33,12 +33,12 @@ def get_all_lessons(
     # move to SQL / full-text search if the curriculum grows to hundreds of lessons.
     if tag:
         wanted = normalize_text(tag)
-        lessons = [l for l in lessons if wanted in {normalize_text(t) for t in l.tags or []}]
+        lessons = [lesson for lesson in lessons if wanted in {normalize_text(t) for t in lesson.tags or []}]
     if q and q.strip():
         terms = normalize_text(q).split()
-        def haystack(l):
-            return normalize_text(" ".join([l.title, l.summary, l.category, *(l.tags or [])]))
-        lessons = [l for l in lessons if all(t in haystack(l) for t in terms)]
+        def haystack(lesson):
+            return normalize_text(" ".join([lesson.title, lesson.summary, lesson.category, *(lesson.tags or [])]))
+        lessons = [lesson for lesson in lessons if all(t in haystack(lesson) for t in terms)]
     return lessons
 
 

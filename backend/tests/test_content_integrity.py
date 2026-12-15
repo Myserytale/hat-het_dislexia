@@ -30,12 +30,12 @@ def exam(client):
 # Listare & filtrare
 # --------------------------------------------------------------------------- #
 def test_lessons_are_sorted_by_order(client):
-    orders = [l["order"] for l in client.get("/api/lessons").json()]
+    orders = [lesson["order"] for lesson in client.get("/api/lessons").json()]
     assert orders == sorted(orders)
 
 
 def test_lesson_ids_are_unique(client):
-    ids = [l["id"] for l in client.get("/api/lessons").json()]
+    ids = [lesson["id"] for lesson in client.get("/api/lessons").json()]
     assert len(ids) == len(set(ids))
 
 
@@ -45,7 +45,7 @@ def test_filter_lessons_by_category(client, category):
     assert res.status_code == 200
     data = res.json()
     assert data, f"categoria {category} nu are lecții"
-    assert all(l["category"] == category for l in data)
+    assert all(lesson["category"] == category for lesson in data)
 
 
 def test_filter_with_unknown_category_returns_empty_list(client):
@@ -240,7 +240,7 @@ def test_every_simulation_sums_to_90_points_per_mec_structure(exam_id):
 
 @pytest.mark.parametrize("exam_id", ALL_EXAM_IDS)
 def test_every_simulation_question_is_well_formed(client, exam_id):
-    lesson_ids = {l["id"] for l in client.get("/api/lessons").json()}
+    lesson_ids = {lesson["id"] for lesson in client.get("/api/lessons").json()}
     questions = _stored_exam(exam_id)
     assert [q["order"] for q in questions] == sorted(q["order"] for q in questions)
     assert len({q["id"] for q in questions}) == len(questions)

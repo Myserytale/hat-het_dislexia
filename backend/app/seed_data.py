@@ -492,6 +492,7 @@ def seed_database():
                 "rubric_explanation": "Punctajul se acordă pentru: conținut (12p) + redactare și ortografie (8p).",
                 "related_lesson_id": "textul-narativ-compunere",
                 "topic": "Redactare compunere narativă",
+                "essay_keywords": [["padur", "parc"], ["animal", "caine", "catel", "pisic", "pisoi", "papagal", "iepur", "hamster"]],
                 "audio_prompt": "Subiectul II. Scrie o compunere narativă de cel puțin 150 de cuvinte despre o întâmplare alături de un animal de companie."
             }
         ]

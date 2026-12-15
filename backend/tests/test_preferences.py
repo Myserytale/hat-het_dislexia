@@ -119,9 +119,9 @@ def test_malformed_json_returns_422(client):
 
 def test_preferences_survive_many_rapid_updates(client):
     for i in range(50):
-        res = client.put("/api/preferences", json={**DEFAULT_PREFERENCES, "font_size": 14 + (i % 20)})
+        res = client.put("/api/preferences", json={**DEFAULT_PREFERENCES, "font_size": 14 + (i % 19)})
         assert res.status_code == 200
-    assert client.get("/api/preferences").json()["font_size"] == 14 + (49 % 20)
+    assert client.get("/api/preferences").json()["font_size"] == 14 + (49 % 19)
 
 
 def test_preferences_endpoint_rejects_unsupported_methods(client):

@@ -190,3 +190,10 @@ def test_spa_fallback_never_serves_files_outside_dist(client):
 def test_wrong_http_method_returns_405(client):
     assert client.delete("/api/lessons").status_code == 405
     assert client.get("/api/exams/submit").status_code in (404, 405)
+
+
+def test_cors_origins_can_be_set_as_comma_separated_env(monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://scoala.ro, https://app.scoala.ro")
+    assert Settings().CORS_ORIGINS == ["https://scoala.ro", "https://app.scoala.ro"]

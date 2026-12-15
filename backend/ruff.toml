@@ -1,0 +1,8 @@
+target-version = "py312"
+line-length = 120
+extend-exclude = ["alembic/versions"]
+
+[lint]
+# pyflakes + pycodestyle errors (ruff defaults) + bugbear; FastAPI's Depends() defaults are idiomatic (B008)
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = ["B008"]

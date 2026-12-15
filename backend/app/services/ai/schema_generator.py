@@ -582,7 +582,7 @@ class SchemaGenerator:
             incoming_count[to_node] += 1
 
         # Validate maximum number of children
-        for node_id, children in adjacency.items():
+        for _node_id, children in adjacency.items():
 
             if len(children) > self.MAX_CHILDREN_PER_NODE:
 

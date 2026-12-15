@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AudioPlayer from '../components/AudioPlayer';
 import KaraokeText from '../components/KaraokeText';
 import { expandNounCases } from '../utils/textFormatters';
-import { apiFetch, apiJson } from '../utils/api';
+import { apiJson } from '../utils/api';
 import { useAccessibility } from '../context/AccessibilityContext';
 
 const MIN_ESSAY_WORDS = 150;

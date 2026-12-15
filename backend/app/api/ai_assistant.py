@@ -144,7 +144,7 @@ def essay_coach(
         raise HTTPException(
             status_code=404,
             detail=str(error)
-        )
+        ) from error
 
 
 # Text Simplifier
@@ -179,12 +179,12 @@ def simplify_text(request: TextSimplificationRequest):
 
         return TextSimplificationResponse(**result)
 
-    except Exception:
+    except Exception as exc:
 
         raise HTTPException(
             status_code=503,
             detail="Simplificarea textului este indisponibilă."
-        )
+        ) from exc
 
 
 # Summary Generator
@@ -229,12 +229,12 @@ def summarize_lesson(
 
         return SummaryResponse(**result)
 
-    except Exception:
+    except Exception as exc:
 
         raise HTTPException(
             status_code=503,
             detail="Generarea rezumatului este indisponibilă."
-        )
+        ) from exc
 
 
 # Quiz Generator
@@ -279,12 +279,12 @@ def generate_quiz(
 
         return QuizGenerationResponse(**result)
 
-    except Exception:
+    except Exception as exc:
 
         raise HTTPException(
             status_code=503,
             detail="Generarea quiz-ului este indisponibilă."
-        )
+        ) from exc
 
 
 # Schema Generator
@@ -408,16 +408,16 @@ def generate_schema(
             raise HTTPException(
                 status_code=503,
                 detail="Generarea schemei este indisponibilă."
-            )
+            ) from error
 
         raise HTTPException(
             status_code=400,
             detail=str(error)
-        )
+        ) from error
 
-    except Exception:
+    except Exception as exc:
 
         raise HTTPException(
             status_code=503,
             detail="Generarea schemei este indisponibilă."
-        )
+        ) from exc

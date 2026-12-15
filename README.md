@@ -40,10 +40,12 @@ Elevii cu dislexie se confruntă la Evaluarea Națională cu un efort cognitiv i
 
 ### Opțiunea A: Cu Docker Compose (Recomandat — O singură comandă)
 ```bash
-docker compose up --build
+cp .env.example .env              # opțional: chei AI, porturi, CORS
+docker compose up -d --build      # SQLite păstrat în volumul Docker `backend_data`
 ```
-- Aplicația web: `http://localhost:3000` (sau `http://localhost:80`)
+- Aplicația web: `http://localhost:3000`
 - API Backend & Swagger Docs: `http://localhost:8000/docs`
+- Cu PostgreSQL 16: setează `DATABASE_URL` în `.env` (vezi `.env.example`) și rulează `docker compose --profile postgres up -d --build`
 
 ---
 
@@ -54,7 +56,7 @@ docker compose up --build
 cd backend
 python -m venv .venv
 source .venv/bin/activate   # Pe Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # aplicația + pytest, ruff, bandit
 uvicorn app.main:app --reload --port 8000
 ```
 API-ul și documentația interactivă vor fi disponibile la `http://localhost:8000/docs`.
@@ -113,6 +115,8 @@ npm test                  # Vitest + React Testing Library (componente și utili
 npm run e2e               # flux E2E + audit axe-core WCAG pe 5 teme (aplicația trebuie să ruleze)
 ```
 Catalogul de teste, matricea de contrast WCAG și jurnalul defectelor sunt în [`docs/QA_TEST_PLAN.md`](docs/QA_TEST_PLAN.md).
+
+La fiecare push și PR, GitHub Actions rulează `ci.yml` (Ruff, Bandit, pytest pe SQLite și pe PostgreSQL 16 cu Alembic, ESLint, Vitest, build) și `cd.yml` (imaginile Docker, smoke test, E2E + audit WCAG pe containere).
 
 ---
 

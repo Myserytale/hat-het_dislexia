@@ -57,7 +57,7 @@ def health_check():
         raise HTTPException(
             status_code=503,
             detail="Database unavailable"
-        )
+        ) from None
 
     return {
         "status": "healthy",

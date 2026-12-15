@@ -20,7 +20,7 @@ def test_get_lessons():
     assert response.status_code == 200
     lessons = response.json()
     assert len(lessons) >= 4
-    categories = [l["category"] for l in lessons]
+    categories = [lesson["category"] for lesson in lessons]
     assert "Morfologie" in categories
     assert "Fonetică" in categories
 

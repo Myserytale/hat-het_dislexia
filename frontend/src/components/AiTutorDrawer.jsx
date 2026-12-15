@@ -70,7 +70,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson", co
           encouragement: data.encouragement
         }
       ]);
-    } catch (err) {
+    } catch {
       setMessages(prev => [
         ...prev,
         {

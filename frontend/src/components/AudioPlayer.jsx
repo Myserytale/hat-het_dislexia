@@ -40,14 +40,15 @@ export default function AudioPlayer({ text, label = "Ascultă textul", highlight
   };
 
   useEffect(() => {
-    // Stop speech when component unmounts or text changes
+    // Stop speech (and clear the karaoke highlight of this text) when unmounting or when the text changes
+    const key = highlightKey || buildSpeechText(text);
     return () => {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
-      clearHighlight();
+      window.dispatchEvent(new CustomEvent('tts-clear', { detail: { highlightKey: key } }));
     };
-  }, [text]);
+  }, [text, highlightKey]);
 
   const speak = async () => {
     if (!hasSpeech()) {

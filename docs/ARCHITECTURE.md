@@ -76,7 +76,7 @@ Aplicația este construită pentru a sprijini elevii cu **dislexie și dificult�
 
 ### 🧪 Rolul 5: QA / SOFTWARE TESTER
 - **Suite de Teste**:
-  - Rulare teste backend: `cd backend && pytest -v`; teste frontend: `cd frontend && node --test`.
+  - Rulare teste backend: `cd backend && pytest -v`; teste frontend: `cd frontend && npm test`.
   - Suita extinsă (scorare, securitate examen, AI, conținut, preferințe, WCAG) și lista defectelor: [`QA_TEST_REPORT.md`](QA_TEST_REPORT.md).
   - Suita de bază (smoke) conține 7 teste:
   - Cazuri testate:

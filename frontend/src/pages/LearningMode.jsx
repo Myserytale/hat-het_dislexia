@@ -733,23 +733,15 @@ export default function LearningMode({ preselectedLessonId, onSelectLesson }) {
       }}>
 
         {lessons.map((lesson) => (
+          // the button below stretches over the whole card (.stretched-btn), so the card is one big target
           <div
             key={lesson.id}
-            role="button"
-            tabIndex={0}
             className="card"
             style={{
               display: 'flex',
               flexDirection: 'column',
-              cursor: 'pointer',
+              position: 'relative',
               transition: 'transform 0.15s ease'
-            }}
-            onClick={() => handleOpenLesson(lesson.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleOpenLesson(lesson.id);
-              }
             }}
           >
 
@@ -773,7 +765,7 @@ export default function LearningMode({ preselectedLessonId, onSelectLesson }) {
               </span>
             </div>
 
-            <h3 style={{
+            <h3 id={`lesson-title-${lesson.id}`} style={{
               fontSize: '1.15rem',
               fontWeight: 700,
               marginBottom: '8px'
@@ -792,12 +784,10 @@ export default function LearningMode({ preselectedLessonId, onSelectLesson }) {
 
             <button
               type="button"
-              className="btn btn-soft"
+              className="btn btn-soft stretched-btn"
               style={{ width: '100%' }}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleOpenLesson(lesson.id);
-              }}
+              aria-describedby={`lesson-title-${lesson.id}`}
+              onClick={() => handleOpenLesson(lesson.id)}
             >
               Deschide lecția ➔
             </button>

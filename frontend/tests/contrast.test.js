@@ -1,9 +1,12 @@
 // WCAG 2.1 contrast check for every theme in dyslexia.css (AA: 4.5:1 for normal text).
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const css = readFileSync(new URL('../src/styles/dyslexia.css', import.meta.url), 'utf8');
+// vitest runs from frontend/ (npm test)
+const css = readFileSync(resolve(process.cwd(), 'src/styles/dyslexia.css'), 'utf8');
+
 const block = (selector) => {
   const body = css.split(selector + ' {')[1].split('}')[0];
   return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
@@ -20,7 +23,7 @@ export const contrast = (a, b) => {
 
 const PAIRS = [
   ['text-main', 'bg-primary'], ['text-main', 'bg-card'], ['text-muted', 'bg-card'], ['text-muted', 'bg-primary'],
-  ['text-main', 'primary-accent-light'], ['on-accent', 'primary-accent'],
+  ['text-main', 'primary-accent-light'], ['text-muted', 'primary-accent-light'], ['on-accent', 'primary-accent'],
   ['success-text', 'success-bg'], ['danger-text', 'danger-bg'], ['warning-text', 'warning-bg'],
   ['success-text', 'bg-card'], ['correct-text', 'correct-bg'], ['neutral-text', 'neutral-surface'],
 ];

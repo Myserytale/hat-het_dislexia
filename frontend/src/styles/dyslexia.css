@@ -81,7 +81,7 @@ body.theme-pastel-dark {
   --text-muted: #94A3B8;
   --border-color: #333948;
   --primary-accent: #60A5FA;
-  --primary-accent-light: #1E3A5F;
+  --primary-accent-light: #1E3250;
   --on-accent: #0F172A;
   --success-text: #86EFAC;
   --success-bg: #14361F;
@@ -191,7 +191,7 @@ body {
 }
 
 .btn-primary:hover {
-  opacity: 0.92;
+  filter: brightness(0.9);
   transform: translateY(-1px);
 }
 
@@ -527,6 +527,8 @@ body {
 .status-neutral { background-color: var(--neutral-surface); color: var(--neutral-text); }
 .status-info { background-color: var(--primary-accent-light); color: var(--text-main); }
 .card.status-success h3 { color: inherit; }
+
+.stretched-btn::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
 
 /* ---------- Skip link ---------- */
 .skip-link {

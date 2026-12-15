@@ -25,7 +25,6 @@ export default function Header({ activeTab, setActiveTab }) {
       <button
         type="button"
         onClick={() => go('home')}
-        aria-label="Hát-Hét Dislexia — pagina principală"
         style={{
           cursor: 'pointer',
           display: 'flex',

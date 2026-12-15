@@ -1,6 +1,8 @@
 """
 Configurare comună pentru suita QA (Pytest).
 
+PostgreSQL: `TEST_DATABASE_URL=postgresql+psycopg://user:pass@host/db pytest` (baza este golită la start).
+
 IMPORTANT: variabila DATABASE_URL este setată ÎNAINTE ca aplicația să fie importată,
 astfel încât testele rulează pe o bază de date SQLite temporară și NU modifică
 fișierul de dezvoltare `hat_het_dislexia.db`.
@@ -12,7 +14,9 @@ import tempfile
 from pathlib import Path
 
 _TMP_DIR = tempfile.mkdtemp(prefix="hat_het_qa_")
-os.environ["DATABASE_URL"] = "sqlite:///" + (Path(_TMP_DIR) / "qa_test.db").as_posix()
+# TEST_DATABASE_URL (e.g. a throw-away PostgreSQL in CI) is WIPED at session start: never point it at real data.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL or "sqlite:///" + (Path(_TMP_DIR) / "qa_test.db").as_posix()
 
 # Disable real LLM requests during automated testing
 os.environ["AI_ENABLED"] = "false"
@@ -83,6 +87,13 @@ ESSAY_150 = make_essay(150)
 
 @pytest.fixture(scope="session", autouse=True)
 def _seeded_database():
+    if TEST_DATABASE_URL:  # external DB: start from an empty schema so runs are repeatable
+        from app.core.database import Base, engine
+        from sqlalchemy import text
+
+        Base.metadata.drop_all(engine)
+        with engine.begin() as conn:
+            conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
     run_migrations()
     seed_database()
     yield

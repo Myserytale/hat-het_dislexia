@@ -76,6 +76,7 @@ Interfața se va deschide la `http://localhost:5173` (cu proxy automat către ba
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Ghid pentru elevi, părinți și profesori |
 | [`docs/PEDAGOGY_AND_CES_COMPLIANCE.md`](docs/PEDAGOGY_AND_CES_COMPLIANCE.md) | Fundamente pedagogice, adaptări CES, plan de validare și KPI |
 | [`docs/REQUIREMENTS_AND_RTM.md`](docs/REQUIREMENTS_AND_RTM.md) | Cerințe FR/NFR și matricea de trasabilitate cod ↔ teste |
+| [`docs/QA_TEST_PLAN.md`](docs/QA_TEST_PLAN.md) | Plan QA: catalog TC-01…TC-30, audit WCAG, jurnal defecte |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Arhitectura sistemului |
 | [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) | Schema bazei de date și migrări |
 | [`AI_DOCUMENTATION.md`](AI_DOCUMENTATION.md) | Asistentul Lumi și funcțiile AI |
@@ -105,10 +106,13 @@ Suita QA acoperă API-ul, notarea examenului, asistentul AI, integritatea conți
 cd backend
 pytest -v                 # teste backend + verificări WCAG statice
 
+TEST_DATABASE_URL=postgresql+psycopg://… pytest   # aceeași suită pe PostgreSQL (baza este golită!)
+
 cd ../frontend
-node --test               # teste unitare utilitare frontend
+npm test                  # Vitest + React Testing Library (componente și utilitare)
+npm run e2e               # flux E2E + audit axe-core WCAG pe 5 teme (aplicația trebuie să ruleze)
 ```
-Toate testele rulează automat la fiecare `push` prin GitHub Actions. Defectele găsite sunt documentate în [`docs/QA_TEST_REPORT.md`](docs/QA_TEST_REPORT.md).
+Catalogul de teste, matricea de contrast WCAG și jurnalul defectelor sunt în [`docs/QA_TEST_PLAN.md`](docs/QA_TEST_PLAN.md).
 
 ---
 

@@ -52,7 +52,7 @@ jobs:
       - name: Run frontend unit tests
         run: |
           cd frontend
-          node --test
+          npm test
 
       - name: Build frontend
         run: |

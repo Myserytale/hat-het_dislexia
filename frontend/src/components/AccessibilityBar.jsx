@@ -40,7 +40,7 @@ export default function AccessibilityBar({ examMode = false }) {
             style={{ padding: '6px 12px' }}
             onClick={() => updatePreference('font_size', Math.max(FONT_MIN, preferences.font_size - 1))}
             disabled={preferences.font_size <= FONT_MIN}
-            aria-label="Micșorează fontul"
+            aria-label="A- Micșorează fontul"
           >
             A-
           </button>
@@ -52,7 +52,7 @@ export default function AccessibilityBar({ examMode = false }) {
             style={{ padding: '6px 12px' }}
             onClick={() => updatePreference('font_size', Math.min(FONT_MAX, preferences.font_size + 1))}
             disabled={preferences.font_size >= FONT_MAX}
-            aria-label="Mărește fontul"
+            aria-label="A+ Mărește fontul"
           >
             A+
           </button>

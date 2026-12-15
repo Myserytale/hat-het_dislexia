@@ -249,10 +249,10 @@ def test_decorative_emoji_icons_are_hidden_from_screen_readers():
 
 
 def test_icon_only_buttons_have_accessible_names():
-    """Butoanele cu simboluri (A-, A+, ×) trebuie să aibă aria-label."""
+    """Butoanele cu simboluri (A-, A+, ×) au aria-label care ÎNCEPE cu textul vizibil (WCAG 2.5.3 Label in Name)."""
     bar = (SRC / "components" / "AccessibilityBar.jsx").read_text(encoding="utf-8")
-    assert 'aria-label="Micșorează fontul"' in bar
-    assert 'aria-label="Mărește fontul"' in bar
+    assert 'aria-label="A- Micșorează fontul"' in bar
+    assert 'aria-label="A+ Mărește fontul"' in bar
     drawer = (SRC / "components" / "AiTutorDrawer.jsx").read_text(encoding="utf-8")
     assert "aria-label=" in drawer
 
@@ -300,11 +300,6 @@ def test_radio_options_are_wrapped_in_labels():
             assert before.rfind("<label") > before.rfind("</label>"), f"{name}: radio fără <label>"
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="BUG-009: <select>-urile din AccessibilityBar, câmpul de chat Lumi și textarea de compunere "
-    "nu au nume accesibil (label fără htmlFor/id sau doar placeholder) - WCAG 1.3.1 / 3.3.2 / 4.1.2",
-)
 def test_BUG_009_every_form_control_has_an_accessible_name():
     assert _controls_without_accessible_name() == []
 

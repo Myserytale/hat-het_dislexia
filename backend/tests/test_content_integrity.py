@@ -207,3 +207,62 @@ def test_exam_questions_have_audio_prompt_or_prompt_for_tts(exam):
 def test_total_exam_points_plus_ex_officio_do_not_exceed_100(exam):
     assert sum(q["points"] for q in exam["questions"]) + 10 <= 100
 
+
+
+# --------------------------------------------------------------------------- #
+# Toate simulările (issue #7): barem MEC 90p + 10p oficiu, legături valide
+# --------------------------------------------------------------------------- #
+ALL_EXAM_IDS = ["simulare-en-romana-model-1", "simulare-en-romana-model-2", "simulare-en-romana-model-3"]
+
+
+def _stored_exam(exam_id):
+    from app.core.database import SessionLocal
+    from app.models.entities import ExamModel
+
+    with SessionLocal() as db:
+        return db.get(ExamModel, exam_id).questions
+
+
+def test_curriculum_has_8_to_10_lessons_and_3_simulations(client):
+    assert 8 <= len(client.get("/api/lessons").json()) <= 10
+    assert {e["id"] for e in client.get("/api/exams").json()} >= set(ALL_EXAM_IDS)
+
+
+@pytest.mark.parametrize("exam_id", ALL_EXAM_IDS)
+def test_every_simulation_sums_to_90_points_per_mec_structure(exam_id):
+    questions = _stored_exam(exam_id)
+    by_section = {}
+    for q in questions:
+        by_section[q["section"]] = by_section.get(q["section"], 0) + q["points"]
+    assert by_section == {"Subiectul I - A": 30, "Subiectul I - B": 30, "Subiectul II": 30}
+    assert sum(by_section.values()) + 10 == 100
+
+
+@pytest.mark.parametrize("exam_id", ALL_EXAM_IDS)
+def test_every_simulation_question_is_well_formed(client, exam_id):
+    lesson_ids = {l["id"] for l in client.get("/api/lessons").json()}
+    questions = _stored_exam(exam_id)
+    assert [q["order"] for q in questions] == sorted(q["order"] for q in questions)
+    assert len({q["id"] for q in questions}) == len(questions)
+    for q in questions:
+        assert q["related_lesson_id"] in lesson_ids, f"{exam_id}/{q['id']}"
+        assert q["correct_answer"], f"{exam_id}/{q['id']}"
+        if q["type"] == "multiple_choice":
+            assert q["correct_answer"] in q["options"], f"{exam_id}/{q['id']}"
+            assert [o[:2] for o in q["options"]] == ["A.", "B.", "C.", "D."][: len(q["options"])]
+        if q["type"] == "essay":
+            assert q["essay_keywords"], f"{exam_id}/{q['id']} fără cuvinte-cheie pentru barem"
+
+
+@pytest.mark.parametrize("exam_id", ["simulare-en-romana-model-2", "simulare-en-romana-model-3"])
+def test_new_simulations_include_short_answer_items_and_reach_100(submit, exam_id):
+    questions = _stored_exam(exam_id)
+    assert any(q["type"] == "short_answer" for q in questions)
+    from conftest import make_essay
+
+    answers = {q["id"]: (make_essay(160) if q["type"] == "essay" else q["correct_answer"]) for q in questions}
+    essay = next(q for q in questions if q["type"] == "essay")
+    # compunerea trebuie să atingă toate grupurile de cuvinte-cheie ale temei
+    answers[essay["id"]] += " " + " ".join(group[0] for group in essay["essay_keywords"])
+    body = submit(answers, exam_id=exam_id).json()
+    assert body["mistakes"] == [] and body["total_score"] == 100.0

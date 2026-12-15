@@ -14,6 +14,7 @@
 Elevii cu dislexie se confruntă la Evaluarea Națională cu un efort cognitiv imens legat de descifrarea textelor lungi, aglomerația vizuală și gestionarea timpului. **Hát-Hét Dislexia** rezolvă aceste provocări prin două moduri complementare:
 
 ### 1. 📘 Modul de Învățare
+- **10 lecții din programa EN**: substantiv, fonetică, figuri de stil, compunere, verb, adjectiv, pronume, sintaxă, ortografie și punctuație, text nonliterar și argumentativ.
 - **Lecții pe bucăți mici (*Chunking*)**: Fiecare noțiune este împărțită în pași simpli (1-2 fraze esențiale).
 - **Materiale Audio & Sinteză Vocală**: Elevul poate asculta textele și explicațiile prin Web Speech API (`ro-RO`).
 - **Scheme Mentale Vizuale**: Hărți pastelate care evidențiază legăturile gramaticale.
@@ -23,7 +24,7 @@ Elevii cu dislexie se confruntă la Evaluarea Națională cu un efort cognitiv i
 - **Asistent AI Ghidat („Lumi”)**: Asistent educațional socratic care ajută elevul să își organizeze ideile și explică noțiunile fără a oferi rezolvarea pe tavă.
 
 ### 2. 🎓 Modul de Examen
-- **Simulare Oficială a Evaluării Naționale**: Structură conform modelului Ministerului Educației (Subiectul I A/B și Subiectul II).
+- **3 simulări ale Evaluării Naționale**: structură conform modelului Ministerului Educației (Subiectul I A 30p, Subiectul I B 30p, Subiectul II 30p + 10p din oficiu), cu itemi grilă, cu răspuns scurt și compunere.
 - **Adaptări CES Aprobate Exclusiv**:
   - Timp suplimentar (+60 minute, total 180 minute cu cronometru adaptat).
   - Citire audio a cerințelor și a textului suport.
@@ -68,6 +69,19 @@ Interfața se va deschide la `http://localhost:5173` (cu proxy automat către ba
 
 ---
 
+## 📚 Documentație
+
+| Document | Conținut |
+| --- | --- |
+| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Ghid pentru elevi, părinți și profesori |
+| [`docs/PEDAGOGY_AND_CES_COMPLIANCE.md`](docs/PEDAGOGY_AND_CES_COMPLIANCE.md) | Fundamente pedagogice, adaptări CES, plan de validare și KPI |
+| [`docs/REQUIREMENTS_AND_RTM.md`](docs/REQUIREMENTS_AND_RTM.md) | Cerințe FR/NFR și matricea de trasabilitate cod ↔ teste |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Arhitectura sistemului |
+| [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) | Schema bazei de date și migrări |
+| [`AI_DOCUMENTATION.md`](AI_DOCUMENTATION.md) | Asistentul Lumi și funcțiile AI |
+
+---
+
 ## 👥 Structura Echipei & Responsabilități
 
 | Rol | Responsabilități Cheie | Fișiere Principale |
@@ -80,7 +94,7 @@ Interfața se va deschide la `http://localhost:5173` (cu proxy automat către ba
 | **📋 Project Manager / BA** | Aliniere cu programa Evaluării Naționale și legislația CES | `docs/ARCHITECTURE.md` |
 | **🔬 Educational Researcher** | Fundamente pedagogice: Teoria Dublului Codaj & Orton-Gillingham | `docs/ARCHITECTURE.md` |
 
-Detalii complete pentru fiecare rol se găsesc în [`docs/ARCHITECTURE.md`](file:///home/lev/hat-het_dislexia/docs/ARCHITECTURE.md).
+Detalii complete pentru fiecare rol se găsesc în [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 

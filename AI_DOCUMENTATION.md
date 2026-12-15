@@ -176,3 +176,28 @@ and integrated into the frontend.
 
 The AI module is intended as a functional university
 project prototype, not a certified educational product.
+## Providers, grounding & CES isolation (issue #2)
+
+| Variable | Meaning |
+| --- | --- |
+| `AI_ENABLED` | `true` turns LLM features on; otherwise Lumi uses the offline Socratic engine |
+| `AI_PROVIDER` | `groq`, `openai` or `gemini`; empty = first provider with a key (groq → openai → gemini) |
+| `GROQ_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` | provider keys |
+| `GROQ_MODEL` / `OPENAI_MODEL` / `GEMINI_MODEL` | model override (defaults: `openai/gpt-oss-120b`, `gpt-4o-mini`, `gemini-2.0-flash`) |
+| `AI_TIMEOUT_SECONDS` | HTTP timeout for OpenAI/Gemini (default 20) |
+
+- OpenAI and Gemini use the OpenAI-compatible chat-completions API through `httpx`
+  (`OpenAICompatibleClient` in `llm_client.py`); Groq keeps its SDK. Any timeout, HTTP error,
+  rate limit or malformed answer falls back to the offline engine — the student always gets a reply.
+- `POST /api/ai/chat` accepts `context_id` (lesson id → the lesson's chunks and mind-map are injected
+  into the prompt; offline, the best-matching chunk is explained) and `history` (last 8 turns are used).
+- `context_type: "exam"` returns **403**: Lumi is paused during official simulations (CES rules).
+- Anti-cheating detection is diacritic- and hyphen-insensitive and catches paraphrases
+  (`da-mi raspunsul`, `care e varianta corecta`, `scrie compunerea in locul meu`, `rezolva subiectul`).
+- Offline topics: Substantiv, Fonetică, Figuri de stil, Compunere, Verb, Adjectiv, Pronume,
+  Sintaxa propoziției, Ortografie/Cratimă, Text nonliterar (whole-word, diacritic-free matching).
+- Replies are reformatted to at most 2 consecutive sentences per line.
+- `POST /api/ai/essay-feedback {result_id}` — post-exam coach for Subiectul II: rubric metrics
+  (words, paragraphs, vocabulary variety, topic) + strengths / improvements / next steps; LLM-written
+  when available, never rewrites the essay. Only works on an already submitted result.
+- `GET /health` reports `ai_mode` (`llm` / `heuristic`) and `ai_provider`.

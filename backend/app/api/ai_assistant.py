@@ -9,6 +9,8 @@ from app.models.entities import LessonModel
 from app.schemas.schemas import (
     AIAssistantRequest,
     AIAssistantResponse,
+    EssayFeedbackRequest,
+    EssayFeedbackResponse,
     TextSimplificationRequest,
     TextSimplificationResponse,
     SummaryRequest,
@@ -19,7 +21,8 @@ from app.schemas.schemas import (
     SchemaGenerationResponse
 )
 
-from app.services.ai_tutor import AITutorService
+from app.services.ai_tutor import AITutorService, ai_mode
+from app.services.ai.essay_coach import EssayNotFound, essay_feedback
 from app.services.ai.text_simplifier import TextSimplifier
 from app.services.ai.summary_generator import SummaryGenerator
 from app.services.ai.quiz_generator import QuizGenerator
@@ -85,9 +88,63 @@ def extract_lesson_text(lesson):
     "/chat",
     response_model=AIAssistantResponse
 )
-def chat_with_tutor(request: AIAssistantRequest):
+def chat_with_tutor(
+    request: AIAssistantRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Răspunde întrebărilor elevului în mod socratic (fără rezolvări directe).
+    `context_id` = lecția deschisă (răspunsul se bazează pe ea), `history` = ultimele replici.
+    În modul examen (`context_type == "exam"`) Lumi este oprit, conform regulamentului CES.
+    """
 
-    return AITutorService.answer_with_llm(request)
+    if request.context_type == "exam":
+
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Lumi ia o pauză în timpul simulării oficiale. "
+                "Conform regulamentului CES, la examen nu sunt permise indicii. "
+                "Poți folosi în continuare citirea audio și rigla de citire. Succes!"
+            )
+        )
+
+    lesson = None
+
+    if request.context_id:
+
+        lesson = db.get(LessonModel, request.context_id)
+
+    return AITutorService.answer_with_llm(request, lesson)
+
+
+# Post-exam essay coach
+
+@router.post(
+    "/essay-feedback",
+    response_model=EssayFeedbackResponse
+)
+def essay_coach(
+    request: EssayFeedbackRequest,
+    db: Session = Depends(get_db)
+):
+    """Feedback constructiv pentru compunere, DUPĂ trimiterea simulării (pe baza `result_id`)."""
+
+    try:
+
+        return essay_feedback(
+            db,
+            request.result_id,
+            request.question_id,
+            use_llm=ai_mode() == "llm"
+        )
+
+    except EssayNotFound as error:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
 
 
 # Text Simplifier

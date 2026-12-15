@@ -218,12 +218,19 @@ class UserPreferences(BaseModel):
     extra_time_minutes: int = Field(default=60, ge=0, le=60)
 
 # AI Assistant
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
 class AIAssistantRequest(BaseModel):
     message: str
-    context_type: str = "lesson"
-    context_id: Optional[str] = None
+    context_type: str = "lesson"  # "lesson", "essay_planning", "grammar_help"; "exam" is refused (CES)
+    context_id: Optional[str] = None  # lesson_id the student is reading -> grounding
     current_topic: Optional[str] = None
     session_id: Optional[str] = None
+    # Last turns of the conversation (oldest first); only the last 8 are used.
+    history: List[ChatTurn] = Field(default=[], max_length=50)
 
 class AIAssistantResponse(BaseModel):
     reply: str
@@ -293,3 +300,21 @@ class SchemaGenerationResponse(BaseModel):
     nodes: List[GeneratedSchemaNode]
     edges: List[GeneratedSchemaEdge]
     success: bool
+
+
+class EssayFeedbackRequest(BaseModel):
+    result_id: str = Field(max_length=64)
+    question_id: Optional[str] = Field(default=None, max_length=50)  # default: the exam's first essay
+
+
+class EssayFeedbackResponse(BaseModel):
+    result_id: str
+    question_id: str
+    word_count: int
+    paragraphs: int
+    lexical_diversity: float
+    keyword_coverage: float
+    strengths: List[str]
+    improvements: List[str]
+    next_steps: List[str]
+    source: Literal["llm", "heuristic"]

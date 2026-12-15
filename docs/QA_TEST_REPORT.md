@@ -1,5 +1,7 @@
 # 🧪 Raport QA — Hát-Hét Dislexia
 
+> ⚠️ **Raport istoric (înainte de remedieri).** Toate defectele de mai jos au fost rezolvate, iar testele `xfail` sunt acum teste de regresie obișnuite. Starea curentă, catalogul TC și auditul WCAG sunt în [`QA_TEST_PLAN.md`](QA_TEST_PLAN.md).
+
 > Rol: **QA / Software Tester** · Fișiere: `backend/tests/`, `frontend/tests/` · Standard: **WCAG 2.1 AA/AAA**
 
 Acest document rezumă strategia de testare, acoperirea și defectele găsite. Codul scris de colegi **nu a fost modificat** — toate defectele sunt documentate ca teste `xfail` în [`backend/tests/test_known_issues.py`](../backend/tests/test_known_issues.py).
@@ -14,9 +16,9 @@ cd backend
 pytest -v                      # toate testele
 pytest -rxX tests/test_known_issues.py   # doar defectele cunoscute
 
-# Frontend (utilitare de formatare) — runner nativ Node, fără dependențe noi
+# Frontend — Vitest
 cd frontend
-node --test
+npm test
 ```
 
 Testele folosesc o bază de date SQLite **temporară** (`tests/conftest.py`), deci nu afectează `hat_het_dislexia.db`.

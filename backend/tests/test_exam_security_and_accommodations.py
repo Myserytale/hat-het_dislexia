@@ -35,6 +35,16 @@ def test_exam_detail_raw_payload_does_not_contain_correct_answers(client):
     assert payload["questions"][0]["options"]
 
 
+@pytest.mark.parametrize(
+    "exam_id", ["simulare-en-romana-model-1", "simulare-en-romana-model-2", "simulare-en-romana-model-3"]
+)
+def test_no_simulation_leaks_answers_keywords_or_accepted_variants(client, exam_id):
+    """Short-answer variants and essay keywords are as secret as the correct answer (all 3 simulations)."""
+    questions = client.get(f"/api/exams/{exam_id}").json()["questions"]
+    for field in ("correct_answer", "accepted_answers", "essay_keywords"):
+        assert all(q.get(field) is None for q in questions), field
+
+
 def test_exam_list_does_not_expose_questions_or_answers(client):
     exams = client.get("/api/exams").json()
     assert exams
@@ -168,6 +178,13 @@ def test_cors_allows_frontend_dev_origin(client):
 
 def test_unknown_api_route_returns_404(client):
     assert client.get("/api/nu-exista").status_code == 404
+
+
+def test_spa_fallback_never_serves_files_outside_dist(client):
+    """With a built frontend, /{path} serves dist/ files only: `..` cannot reach backend sources."""
+    for path in ("/..%2F..%2Fbackend%2Fapp%2Fmain.py", "/%2e%2e/%2e%2e/backend/requirements.txt"):
+        response = client.get(path)
+        assert "fastapi" not in response.text.lower()
 
 
 def test_wrong_http_method_returns_405(client):

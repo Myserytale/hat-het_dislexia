@@ -1,10 +1,10 @@
 ﻿/**
  * Teste unitare (QA) pentru `src/utils/textFormatters.js`.
  *
- * Folosesc runner-ul NATIV Node (`node:test`), deci nu adaugă nicio dependență în proiect.
- * Rulare:   cd frontend && node --test
+ * Rulează cu Vitest (`npm test`).
+ * Rulare:   cd frontend && npm test
  */
-import { test, describe } from 'node:test';
+import { test, describe } from 'vitest';
 import assert from 'node:assert/strict';
 
 import {

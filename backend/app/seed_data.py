@@ -1,5 +1,6 @@
 from app.models.entities import LessonModel, ExamModel, UserPreferenceModel, StudentProfileModel
 from app.core.database import SessionLocal
+from app.seed_curriculum import EXAMS as EXTRA_EXAMS, LESSONS as EXTRA_LESSONS
 
 DEFAULT_STUDENT_ID = "default"
 
@@ -149,7 +150,7 @@ def seed_database():
                 "title": "3. Hiatul (Despărțirea)",
                 "content": "• HIAT = două vocale alăturate care se pronunță în SILABE DIFERITE!\nEle nu se înțeleg, așa că se despart.\n\nExemple clare:\n• po-e-zi-e (o / e formează hiat; i / e formează alt hiat)\n• au-ră (a / u formează hiat: a-u-ră)\n• fi-in-ță (i / i formează hiat)",
                 "audio_text": "Hiatul apare când două vocale vecine se despart în două silabe diferite. Cum este în cuvântul po-e-zi-e.",
-                "highlight_keywords": ["hiat", "silabe diferite", "despărțire"],
+                "highlight_keywords": ["hiat", "silabe diferite", "se despart"],
                 "visual_clue": "⚡ Hiat = Două vocale vecine separate de granița silabei: V | V",
                 "quick_quiz": {
                     "question": "Ce fenomen fonetic apare în cuvântul «i-de-e» între ultimele două litere?",
@@ -207,7 +208,7 @@ def seed_database():
                 "title": "2. Personificarea (Lucrurile prind viață)",
                 "content": "Personificarea este figura de stil prin care obiectele, natura sau animalele primesc trăsături și acțiuni specifice oamenilor.\n\nExemple tipice de examen:\n• «Copacii șușoteau în taină» (copacii nu vorbesc în realitate)\n• «Vântul gemea la geam»\n• «Noaptea își așterne mantia»\n\nÎntreabă-te mereu: Poate face un om această acțiune? Dacă da, iar subiectul este un obiect/animal, e personificare!",
                 "audio_text": "Personificarea dă viață obiectelor. Când spui că vântul plânge sau copacii șușotesc, folosești o personificare.",
-                "highlight_keywords": ["personificare", "acțiuni umane", "obiecte prind viață"],
+                "highlight_keywords": ["personificare", "acțiuni specifice oamenilor", "Poate face un om"],
                 "visual_clue": "🌳🗣️ Copacul care vorbește = Personificare",
                 "quick_quiz": {
                     "question": "În versul «Izvorul cântă printre pietre», ce figură de stil este prezentă?",
@@ -222,7 +223,7 @@ def seed_database():
                 "title": "3. Metafora (Comparația ascunsă)",
                 "content": "Metafora este numită «regina figurilor de stil».\nEa este o comparație prescurtată, din care lipsește cuvântul de legătură «ca» sau «precum».\n\nCompară:\n• «Luna este ca o regină a nopții» -> COMPARAȚIE (are cuvântul «ca»)\n• «Regina nopții veghează cerul» -> METAFORĂ (luna a devenit direct «regina nopții»!)\n\nAlte exemple:\n• «stelele sunt ochii cerului»\n• «focul iubirii»",
                 "audio_text": "Metafora este o comparație ascunsă. Dacă ștergi cuvântul «ca» dintr-o comparație, obții o metaforă: luna devine regina nopții.",
-                "highlight_keywords": ["metaforă", "comparație ascunsă", "fără cuvântul ca"],
+                "highlight_keywords": ["metafora", "comparație prescurtată", "lipsește cuvântul de legătură"],
                 "visual_clue": "👑 Luna -> Regina nopții (fără «ca») = Metaforă",
                 "quick_quiz": {
                     "question": "De ce expresia «ochi de tăciune» este o metaforă?",
@@ -288,7 +289,7 @@ def seed_database():
                 "title": "2. Cerințe de Punctaj la Examen",
                 "content": "Nu pierde puncte din neatenție! Verifică această listă:\n\n✓ Numărul de cuvinte: minimum 150 de cuvinte (dacă scrii sub 150, pierzi punctele de redactare!).\n✓ Coerența: folosește cuvinte de legătură («la început», «deodată», «în cele din urmă»).\n✓ Corectitudinea scrierii: atenție la cratime («s-au» / «sau», «într-o»).\n✓ Păstrează aceeași persoană a narațiunii (ori persoana I «am mers», ori persoana a III-a «a mers»). Nu le amesteca!",
                 "audio_text": "Nu uita regula numărului de cuvinte: scrie cel puțin 150 de cuvinte. Păstrează aceeași persoană pe tot parcursul compunerii.",
-                "highlight_keywords": ["150 de cuvinte", "cuvinte de legătură", "persoana I sau a III-a"],
+                "highlight_keywords": ["150 de cuvinte", "cuvinte de legătură", "aceeași persoană"],
                 "visual_clue": "📝 Barem: 150 cuvinte + Alineate + Fir logic",
                 "quick_quiz": {
                     "question": "Ce se întâmplă dacă redactarea are doar 110 cuvinte la examen?",
@@ -348,7 +349,7 @@ def seed_database():
                 "id": "q1",
                 "section": "Subiectul I - A",
                 "order": 1,
-                "points": 6.0,
+                "points": 10.0,
                 "prompt": "1. Cine o însoțește pe Lizuca în drumul ei spre pădure?",
                 "type": "multiple_choice",
                 "options": [
@@ -367,7 +368,7 @@ def seed_database():
                 "id": "q2",
                 "section": "Subiectul I - A",
                 "order": 2,
-                "points": 6.0,
+                "points": 10.0,
                 "prompt": "2. În ce moment al zilei se petrece acțiunea din fragment?",
                 "type": "multiple_choice",
                 "options": [
@@ -386,7 +387,7 @@ def seed_database():
                 "id": "q3",
                 "section": "Subiectul I - A",
                 "order": 3,
-                "points": 6.0,
+                "points": 10.0,
                 "prompt": "3. Identifică figura de stil din structura «soarele blând»:",
                 "type": "multiple_choice",
                 "options": [
@@ -407,7 +408,7 @@ def seed_database():
                 "id": "q4",
                 "section": "Subiectul I - B",
                 "order": 4,
-                "points": 6.0,
+                "points": 7.5,
                 "prompt": "4. În cuvântul «soarele» (despărțit soa-re-le), grupul de sunete «oa» este:",
                 "type": "multiple_choice",
                 "options": [
@@ -426,7 +427,7 @@ def seed_database():
                 "id": "q5",
                 "section": "Subiectul I - B",
                 "order": 5,
-                "points": 6.0,
+                "points": 7.5,
                 "prompt": "5. În propoziția «Patrocle pășea mândru», cuvântul «Patrocle» este un substantiv în cazul:",
                 "type": "multiple_choice",
                 "options": [
@@ -445,7 +446,7 @@ def seed_database():
                 "id": "q6",
                 "section": "Subiectul I - B",
                 "order": 6,
-                "points": 6.0,
+                "points": 7.5,
                 "prompt": "6. Alege seria în care ambele cuvinte conțin un hiat:",
                 "type": "multiple_choice",
                 "options": [
@@ -464,7 +465,7 @@ def seed_database():
                 "id": "q7",
                 "section": "Subiectul I - B",
                 "order": 7,
-                "points": 6.0,
+                "points": 7.5,
                 "prompt": "7. Ce gen are substantivul «foșnet» (un foșnet / două foșnete)?",
                 "type": "multiple_choice",
                 "options": [
@@ -479,17 +480,17 @@ def seed_database():
                 "audio_prompt": "Exercițiul 7. Ce gen are substantivul foșnet?"
             },
 
-            # Subiectul II: Redactare / Planificare compunere (20p)
+            # Subiectul II: Redactare compunere (30p)
             {
                 "id": "q8",
                 "section": "Subiectul II",
                 "order": 8,
-                "points": 20.0,
+                "points": 30.0,
                 "prompt": "8. Scrie un text narativ de minimum 150 de cuvinte în care să prezinți o întâmplare petrecută într-o pădure sau parc alături de un animal de companie. (Planul recomandat: 1. Introducere cu locul și timpul; 2. Cuprins cu aventura; 3. Încheiere cu sentimentele trăite).",
                 "type": "essay",
                 "options": None,
                 "correct_answer": "Text coerent de minimum 150 de cuvinte respectând: introducere (spațiu, timp), cuprins (fir narativ, descriere), încheiere (emoție), ortografie corectă.",
-                "rubric_explanation": "Punctajul se acordă pentru: conținut (12p) + redactare și ortografie (8p).",
+                "rubric_explanation": "Barem: conținut și respectarea temei (18p) + redactare, organizare și ortografie (12p).",
                 "related_lesson_id": "textul-narativ-compunere",
                 "topic": "Redactare compunere narativă",
                 "essay_keywords": [["padur", "parc"], ["animal", "caine", "catel", "pisic", "pisoi", "papagal", "iepur", "hamster"]],
@@ -499,6 +500,11 @@ def seed_database():
     )
 
     db.merge(exam_sim)
+
+    for lesson in EXTRA_LESSONS:
+        db.merge(LessonModel(**lesson))
+    for exam in EXTRA_EXAMS:
+        db.merge(ExamModel(**exam))
     db.commit()
     db.close()
 

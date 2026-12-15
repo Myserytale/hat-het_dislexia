@@ -26,6 +26,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
+from app.core.database import run_migrations  # noqa: E402
 from app.seed_data import seed_database  # noqa: E402
 
 EXAM_ID = "simulare-en-romana-model-1"
@@ -52,6 +53,7 @@ def make_essay(words: int) -> str:
 
 @pytest.fixture(scope="session", autouse=True)
 def _seeded_database():
+    run_migrations()
     seed_database()
     yield
 

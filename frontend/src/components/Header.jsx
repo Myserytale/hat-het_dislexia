@@ -1,8 +1,18 @@
 import React from 'react';
 
+const TABS = [
+  ['home', '🏠 Acasă'],
+  ['learning', '📘 Învățare'],
+  ['exam', '🎓 Examen'],
+  ['results', '📈 Rezultatele mele'],
+];
+
+// Leaving a running simulation is safe: answers and remaining time are auto-saved and resumable.
 export default function Header({ activeTab, setActiveTab }) {
+  const go = setActiveTab;
+
   return (
-    <header style={{
+    <header className="no-print" style={{
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -14,7 +24,8 @@ export default function Header({ activeTab, setActiveTab }) {
     }}>
       <button
         type="button"
-        onClick={() => setActiveTab('home')}
+        onClick={() => go('home')}
+        aria-label="Hát-Hét Dislexia — pagina principală"
         style={{
           cursor: 'pointer',
           display: 'flex',
@@ -38,25 +49,18 @@ export default function Header({ activeTab, setActiveTab }) {
         </div>
       </button>
 
-      <nav style={{ display: 'flex', gap: '8px' }}>
-        <button
-          className={`btn ${activeTab === 'home' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('home')}
-        >
-          🏠 Acasă
-        </button>
-        <button
-          className={`btn ${activeTab === 'learning' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('learning')}
-        >
-          📘 Modul de Învățare
-        </button>
-        <button
-          className={`btn ${activeTab === 'exam' || activeTab === 'results' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('exam')}
-        >
-          🎓 Modul de Examen
-        </button>
+      <nav aria-label="Navigare principală" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        {TABS.map(([tab, label]) => (
+          <button
+            key={tab}
+            type="button"
+            className={`btn ${activeTab === tab ? 'btn-primary' : 'btn-secondary'}`}
+            aria-current={activeTab === tab ? 'page' : undefined}
+            onClick={() => go(tab)}
+          >
+            {label}
+          </button>
+        ))}
       </nav>
     </header>
   );

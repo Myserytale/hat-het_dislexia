@@ -100,16 +100,16 @@ def test_mc_mistake_contains_correct_answer_and_explanation(submit, perfect_answ
     assert mistake["related_lesson_id"] == "figuri-de-stil-metafora"
 
 
-def test_extra_unknown_question_ids_are_ignored(submit, perfect_answers):
+def test_extra_unknown_question_ids_are_rejected(submit, perfect_answers):
     answers = dict(perfect_answers)
     answers["q999"] = "A. ceva"
-    body = submit(answers).json()
-    assert body["mistakes_count"] == 0
-    assert body["total_score"] == 72.0
+    res = submit(answers)
+    assert res.status_code == 400
+    assert "q999" in res.json()["detail"]
 
 
 # --------------------------------------------------------------------------- #
-# Subiectul II - compunerea (praguri de cuvinte)
+# Subiectul II - compunerea (barem: lungime 40%, structură 25%, varietate 20%, temă 15%)
 # --------------------------------------------------------------------------- #
 def _essay_result(submit, words):
     answers = dict(CORRECT_MC_ANSWERS)
@@ -122,10 +122,10 @@ def _essay_result(submit, words):
     [
         (0, 0.0),        # necompletat
         (10, 0.0),       # limita: <= 10 cuvinte => 0p
-        (11, 4.0),       # 11 cuvinte => 4p
-        (79, 4.0),       # ultima valoare sub pragul de 80
-        (80, 14.0),      # prag inferior parțial: 70% din 20p
-        (149, 14.0),     # ultima valoare sub 150
+        (11, 7.0),       # un singur paragraf scurt: lungime 20%, fără structură
+        (79, 13.5),      # ultima valoare sub pragul de 80 (lungime 20%)
+        (80, 17.5),      # prag parțial: lungime 70%, restul baremului îndeplinit
+        (149, 17.5),     # ultima valoare sub 150
         (150, 20.0),     # prag complet
         (400, 20.0),     # mult peste prag
     ],
@@ -141,8 +141,9 @@ def test_essay_under_150_words_generates_mistake_with_points_lost(submit):
     assert body["mistakes_count"] == 1
     mistake = body["mistakes"][0]
     assert mistake["question_id"] == "q8"
-    assert mistake["points_lost"] == pytest.approx(6.0)  # 20 - 14
+    assert mistake["points_lost"] == pytest.approx(2.5)  # 20 - 17.5
     assert "100 cuvinte" in mistake["user_answer"]
+    assert "sub limita de 150" in mistake["rubric_explanation"]
 
 
 def test_essay_with_150_words_generates_no_mistake(submit):
@@ -167,8 +168,32 @@ def test_long_short_essay_text_is_truncated_in_mistake_report(submit):
 
 def test_essay_word_count_ignores_extra_whitespace_and_newlines(submit):
     answers = dict(CORRECT_MC_ANSWERS)
-    answers["q8"] = "\n\n  ".join(["cuvânt"] * 150) + "   \n"
+    answers["q8"] = make_essay(150).replace(" ", "   ") + "   \n"
     assert submit(answers).json()["mistakes_count"] == 0
+
+
+def test_repetitive_filler_essay_does_not_get_full_marks(submit):
+    """Regresie: 150+ cuvinte din aceeași propoziție repetată primeau 100% din punctaj."""
+    from conftest import make_repetitive_essay
+
+    answers = dict(CORRECT_MC_ANSWERS)
+    answers["q8"] = make_repetitive_essay(300)
+    body = submit(answers).json()
+    mistake = next(m for m in body["mistakes"] if m["question_id"] == "q8")
+    assert mistake["points_lost"] >= ESSAY_POINTS / 2
+    assert "repetă" in mistake["rubric_explanation"]
+    assert "Introducere" in mistake["rubric_explanation"]
+
+
+def test_off_topic_essay_loses_topic_points(submit):
+    off_topic = make_essay(150)
+    for word in ("pădurea", "câinele", "Animalul", "fagilor", "puiului"):
+        off_topic = off_topic.replace(word, "orașul")
+    off_topic = off_topic.replace("Azor", "Ion")
+    answers = {**CORRECT_MC_ANSWERS, "q8": off_topic}
+    mistake = next(m for m in submit(answers).json()["mistakes"] if m["question_id"] == "q8")
+    assert "tema" in mistake["rubric_explanation"]
+    assert 0 < mistake["points_lost"] < ESSAY_POINTS / 2
 
 
 # --------------------------------------------------------------------------- #

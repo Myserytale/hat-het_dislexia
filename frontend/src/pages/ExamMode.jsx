@@ -1,296 +1,327 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AudioPlayer from '../components/AudioPlayer';
 import KaraokeText from '../components/KaraokeText';
-import SuccessCelebration from '../components/SuccessCelebration';
 import { expandNounCases } from '../utils/textFormatters';
+import { apiFetch, apiJson } from '../utils/api';
+import { useAccessibility } from '../context/AccessibilityContext';
 
-export default function ExamMode({ onExamSubmitted }) {
-  const [exam, setExam] = useState(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [checkedFeedback, setCheckedFeedback] = useState({});
+const MIN_ESSAY_WORDS = 150;
+const REMINDERS_MINUTES = [30, 10];
+const draftKey = (examId) => `hh_exam_draft_${examId}`;
+
+// Same rule as the backend scorer: whitespace-separated tokens that contain a letter or digit.
+export const countWords = (text) => (text || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+export const formatTimer = (seconds) => {
+  const s = Math.max(0, seconds);
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+};
+
+const readDraft = (examId) => {
+  try {
+    return JSON.parse(localStorage.getItem(draftKey(examId)) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const fieldStyle = {
+  width: '100%', padding: '12px 14px', borderRadius: '12px', border: '2px solid var(--border-color)',
+  background: 'var(--bg-card)', color: 'var(--text-main)', fontFamily: 'inherit', fontSize: '1rem', minHeight: '48px',
+};
+
+export default function ExamMode({ onExamSubmitted, onRunningChange }) {
+  const { preferences, updatePreference } = useAccessibility();
+  const [exams, setExams] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [studentName, setStudentName] = useState(() => localStorage.getItem('hh_student_name') || '');
+  const [exam, setExam] = useState(null); // full exam once started
+  const [session, setSession] = useState(null); // { answers, currentIndex, timeLeft, totalSeconds, extraMinutes }
   const [showReadingText, setShowReadingText] = useState(false);
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState(180 * 60); // 180 mins with accommodation
-  const [isChecking, setIsChecking] = useState(false);
+  const [reminder, setReminder] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [checkError, setCheckError] = useState(null);
+  const dialogRef = useRef(null);
+  const deadline = useRef(null);
+  const autoSubmitted = useRef(false);
 
-  const loadExam = useCallback(() => {
-    setLoading(true);
+  const loadExams = useCallback(() => {
     setError(null);
-    fetch('/api/exams/simulare-en-romana-model-1')
-      .then((res) => {
-        if (!res.ok) throw new Error('Eroare la încărcarea simulării.');
-        return res.json();
+    apiJson('/api/exams')
+      .then((list) => {
+        setExams(list);
+        setSelectedId((id) => id || (list.find((e) => readDraft(e.id)) || list[0])?.id || null);
       })
-      .then((data) => {
-        setExam(data);
-        setCurrentIndex(0);
-        setAnswers({});
-        setCheckedFeedback({});
-        setShowReadingText(false);
-        setTimeLeftSeconds(data.accommodated_duration_minutes * 60);
-        setLoading(false);
-      })
-      .catch(() => {
-        setError('Nu am putut încărca simularea de examen. Verifică conexiunea cu serverul.');
-        setLoading(false);
-      });
+      .catch(() => setError('Nu am putut încărca simulările. Verifică dacă serverul rulează.'));
   }, []);
 
-  useEffect(() => {
-    loadExam();
-  }, [loadExam]);
+  useEffect(() => { loadExams(); }, [loadExams]);
 
-  // Timer countdown
+  const running = Boolean(exam && session);
   useEffect(() => {
-    if (!exam || timeLeftSeconds <= 0) return;
+    onRunningChange?.(running);
+    return () => onRunningChange?.(false);
+  }, [running, onRunningChange]);
+
+  // ----- start / resume -----
+  const startExam = async (resume) => {
+    setError(null);
+    try {
+      const data = await apiJson(`/api/exams/${selectedId}`);
+      const draft = resume ? readDraft(selectedId) : null;
+      const extraMinutes = draft?.extraMinutes ?? preferences.extra_time_minutes;
+      const totalSeconds = (data.standard_duration_minutes + extraMinutes) * 60;
+      const next = draft || { answers: {}, currentIndex: 0, timeLeft: totalSeconds, totalSeconds, extraMinutes };
+      if (!draft) localStorage.removeItem(draftKey(selectedId));
+      localStorage.setItem('hh_student_name', studentName.trim());
+      deadline.current = Date.now() + next.timeLeft * 1000;
+      autoSubmitted.current = false;
+      setReminder(null);
+      setShowReadingText(false);
+      setExam(data);
+      setSession(next);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setError('Nu am putut deschide simularea. Încearcă din nou.');
+    }
+  };
+
+  // ----- timer: derived from a deadline so a throttled background tab does not drift -----
+  useEffect(() => {
+    if (!running) return undefined;
     const interval = setInterval(() => {
-      setTimeLeftSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      const left = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
+      setSession((s) => (s && s.timeLeft !== left ? { ...s, timeLeft: left } : s));
     }, 1000);
     return () => clearInterval(interval);
-  }, [exam, timeLeftSeconds]);
+  }, [running]);
 
-  const formatTimer = (seconds) => {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+  // ----- auto-save -----
+  useEffect(() => {
+    if (running) localStorage.setItem(draftKey(exam.id), JSON.stringify(session));
+  }, [running, exam, session]);
 
-  const handleSelectOption = (questionId, option) => {
-    if (checkedFeedback[questionId]) return;
-    setCheckError(null);
-    setAnswers((prev) => ({ ...prev, [questionId]: option }));
-  };
-
-  const handleEssayChange = (questionId, text) => {
-    setCheckError(null);
-    setAnswers((prev) => ({ ...prev, [questionId]: text }));
-    // Allow re-checking essay if edited
-    if (checkedFeedback[questionId]) {
-      setCheckedFeedback((prev) => {
-        const next = { ...prev };
-        delete next[questionId];
-        return next;
-      });
+  // ----- gentle reminders -----
+  const timeLeft = session?.timeLeft;
+  useEffect(() => {
+    const minutes = REMINDERS_MINUTES.find((m) => timeLeft === m * 60);
+    if (minutes) {
+      setReminder(`Mai ai ${minutes} de minute. Respiră adânc și recitește ce ai scris — ai timp.`);
     }
-  };
+  }, [timeLeft]);
 
-  const handleCheckQuestion = async (question) => {
-    const userAns = (answers[question.id] || '').trim();
-    if (!userAns || isChecking) return;
-
-    setIsChecking(true);
-    setCheckError(null);
-    try {
-      const response = await fetch('/api/exams/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          exam_id: exam.id,
-          student_name: 'Elev',
-          answers: { [question.id]: userAns }
-        })
-      });
-
-      if (!response.ok) throw new Error('Eroare la verificarea răspunsului');
-      const evalResult = await response.json();
-      const mistake = (evalResult.mistakes || []).find((m) => m.question_id === question.id);
-
-      setCheckedFeedback((prev) => ({
-        ...prev,
-        [question.id]: mistake
-          ? {
-              isCorrect: false,
-              correctAnswer: mistake.correct_answer,
-              explanation: mistake.rubric_explanation,
-              tip: mistake.encouraging_tip
-            }
-          : {
-              isCorrect: true,
-              correctAnswer: userAns,
-              explanation: 'Ai ales răspunsul potrivit pentru această cerință.',
-              tip: ''
-            }
-      }));
-    } catch (err) {
-      setCheckError('Nu am putut verifica răspunsul acum. Încearcă din nou.');
-    } finally {
-      setIsChecking(false);
-    }
-  };
-
-  const handleNextQuestion = () => {
-    if (exam && currentIndex < exam.questions.length - 1) {
-      setCheckError(null);
-      setCurrentIndex((prev) => prev + 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handlePrevQuestion = () => {
-    if (currentIndex > 0) {
-      setCheckError(null);
-      setCurrentIndex((prev) => prev - 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handleFinishExam = async () => {
+  const submitExam = useCallback(async (auto = false) => {
+    if (!exam || !session) return;
+    dialogRef.current?.open && dialogRef.current.close();
     setIsSubmitting(true);
+    setError(null);
     try {
-      const response = await fetch('/api/exams/submit', {
+      const result = await apiJson('/api/exams/submit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           exam_id: exam.id,
-          student_name: 'Elev',
-          answers: answers
-        })
+          student_name: studentName.trim() || 'Elev',
+          answers: session.answers,
+          duration_seconds: session.totalSeconds - session.timeLeft,
+          accommodations_used: {
+            extra_time_minutes: session.extraMinutes,
+            font_family: preferences.font_family,
+            font_size: preferences.font_size,
+            reading_ruler: preferences.reading_ruler_enabled,
+            color_theme: preferences.color_theme,
+            auto_submitted: auto,
+          },
+        }),
       });
-
-      if (!response.ok) throw new Error('Eroare la trimiterea simulării');
-      const resultData = await response.json();
-      onExamSubmitted(resultData);
-    } catch (err) {
-      setCheckError('A apărut o eroare la salvarea simulării. Te rugăm să reîncerci.');
+      localStorage.removeItem(draftKey(exam.id));
+      setExam(null);
+      setSession(null);
+      onExamSubmitted(result);
+    } catch {
+      setError('Nu am putut trimite lucrarea. Răspunsurile tale sunt salvate pe acest dispozitiv — apasă „Trimite din nou”.');
+    } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [exam, session, studentName, preferences, onExamSubmitted]);
 
-  if (loading) {
-    return <div className="card" style={{ textAlign: 'center', padding: '40px' }}>Se pregătește simularea de examen... ⏳</div>;
-  }
+  // ----- auto-submit when time is up -----
+  useEffect(() => {
+    if (running && timeLeft === 0 && !autoSubmitted.current) {
+      autoSubmitted.current = true;
+      submitExam(true);
+    }
+  }, [running, timeLeft, submitExam]);
 
-  if (error) {
+  // =================== LOBBY ===================
+  if (!running) {
+    if (error && !exams) {
+      return (
+        <div className="card" style={{ textAlign: 'center' }}>
+          <p role="alert" style={{ marginBottom: '16px', fontWeight: 600 }}>{error}</p>
+          <button className="btn btn-primary" onClick={loadExams}>🔄 Reîncearcă</button>
+        </div>
+      );
+    }
+    if (!exams) return <div className="card" role="status" style={{ textAlign: 'center' }}>Se încarcă simulările... ⏳</div>;
+    if (!exams.length) return <div className="card">Nu există încă simulări disponibile.</div>;
+
+    const selected = exams.find((e) => e.id === selectedId) || exams[0];
+    const draft = readDraft(selected.id);
+    const extra = preferences.extra_time_minutes;
+
     return (
-      <div className="card" style={{ textAlign: 'center', padding: '32px' }}>
-        <p style={{ marginBottom: '16px', fontWeight: 600 }}>{error}</p>
-        <button className="btn btn-primary" onClick={loadExam}>
-          🔄 Reîncearcă
-        </button>
+      <div>
+        <div className="card" style={{ borderTop: '6px solid var(--primary-accent)' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '6px' }}>🎓 Simulare Evaluarea Națională</h2>
+          <p style={{ color: 'var(--text-muted)', margin: 0 }}>
+            Ca la examen: răspunzi la toate cerințele, apoi trimiți lucrarea și primești nota și explicațiile.
+            Poți folosi oricând audio, rigla de citire și setările de font și culoare. Asistentul Lumi nu este disponibil în timpul simulării.
+          </p>
+        </div>
+
+        <fieldset className="card" style={{ border: '1px solid var(--border-color)' }}>
+          <legend style={{ fontWeight: 800, padding: '0 6px' }}>1. Alege simularea</legend>
+          <div style={{ display: 'grid', gap: '10px' }}>
+            {exams.map((e) => (
+              <label key={e.id} className={`option-label ${e.id === selected.id ? 'selected' : ''}`}>
+                <input type="radio" name="exam-select" checked={e.id === selected.id} onChange={() => setSelectedId(e.id)} />
+                <span>
+                  <strong style={{ display: 'block' }}>{e.title}</strong>
+                  <span style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>{e.description}</span>
+                  {readDraft(e.id) && <span className="badge" style={{ marginTop: '6px' }}>💾 Începută — poți continua</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="card" style={{ display: 'grid', gap: '16px', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+          <div>
+            <label htmlFor="exam-student-name" style={{ fontWeight: 800, display: 'block', marginBottom: '6px' }}>2. Numele tău</label>
+            <input id="exam-student-name" type="text" autoComplete="given-name" maxLength={100} style={fieldStyle}
+              value={studentName} placeholder="ex: Andrei" onChange={(e) => setStudentName(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="exam-extra-time" style={{ fontWeight: 800, display: 'block', marginBottom: '6px' }}>3. Timp suplimentar (CES)</label>
+            <select id="exam-extra-time" style={fieldStyle} value={extra} aria-describedby="exam-time-summary"
+              onChange={(e) => updatePreference('extra_time_minutes', parseInt(e.target.value, 10))}>
+              {[0, 15, 30, 45, 60].map((m) => (
+                <option key={m} value={m}>{m === 0 ? 'Fără timp suplimentar' : `+${m} minute`}</option>
+              ))}
+            </select>
+            <p id="exam-time-summary" style={{ fontSize: '0.88rem', marginTop: '6px' }}>
+              Timp total: <strong>{selected.standard_duration_minutes + extra} minute</strong>
+              {' '}({selected.standard_duration_minutes} standard{extra ? ` + ${extra} adaptare CES` : ''})
+            </p>
+          </div>
+        </div>
+
+        {error && <p role="alert" className="status-box status-danger">{error}</p>}
+
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          {draft ? (
+            <>
+              <button className="btn btn-exam" onClick={() => startExam(true)}>
+                ▶️ Continuă simularea ({formatTimer(draft.timeLeft)} rămase)
+              </button>
+              <button className="btn btn-secondary" onClick={() => startExam(false)}>🔄 Reîncepe de la zero</button>
+            </>
+          ) : (
+            <button className="btn btn-exam" onClick={() => startExam(false)}>
+              ▶️ Încep simularea când sunt pregătit
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
-  if (!exam || !exam.questions || exam.questions.length === 0) {
-    return <div className="card">Nu a fost găsită nicio simulare de examen activă.</div>;
-  }
+  // =================== RUNNING ===================
+  const { answers, currentIndex } = session;
+  const questions = exam.questions;
+  const q = questions[currentIndex];
+  const answer = answers[q.id] || '';
+  const isAnswered = (question) => Boolean((answers[question.id] || '').trim());
+  const unanswered = questions.filter((question) => !isAnswered(question));
+  const essayWords = q.type === 'essay' ? countWords(answer) : 0;
+  const lowTime = timeLeft <= 10 * 60;
 
-  const totalQuestions = exam.questions.length;
-  const q = exam.questions[currentIndex];
-  const currentFeedback = checkedFeedback[q.id] || null;
-  const currentAnswer = answers[q.id] || '';
-  const hasAnswer = currentAnswer.trim().length > 0;
-  const progressPercent = ((currentIndex + 1) / totalQuestions) * 100;
-  const essayWordCount = q.type === 'essay' && currentAnswer.trim()
-    ? currentAnswer.trim().split(/\s+/).length
-    : 0;
-  const readingParagraphWordOffsets = [];
-  let readingWordOffset = 0;
-  (exam.reading_text?.paragraphs || []).forEach((paragraph) => {
-    readingParagraphWordOffsets.push(readingWordOffset);
-    readingWordOffset += String(paragraph)
-      .split(/\s+/)
-      .filter((word) => /[\p{L}\p{N}]/u.test(word))
-      .length;
-  });
+  const setAnswer = (value) => setSession((s) => ({ ...s, answers: { ...s.answers, [q.id]: value } }));
+  const goTo = (index) => {
+    setSession((s) => ({ ...s, currentIndex: index }));
+    document.getElementById('exam-question')?.focus();
+  };
+
+  const readingOffsets = [];
+  (exam.reading_text?.paragraphs || []).reduce((offset, p) => {
+    readingOffsets.push(offset);
+    return offset + countWords(p);
+  }, 0);
 
   return (
     <div>
-      {/* Exam Accommodations Banner + Single-Question Progress */}
-      <div className="card" style={{ borderLeft: '6px solid var(--primary-accent)', padding: '16px 20px' }}>
+      <div className="card exam-header" style={{ borderLeft: '6px solid var(--primary-accent)', padding: '16px 20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <div style={{ flex: '1 1 360px' }}>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-              <span className="badge">
-                🎓 Simulare Evaluarea Națională
-              </span>
-              <span className="badge">
-                Întrebarea {currentIndex + 1} din {totalQuestions}
-              </span>
-            </div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '4px' }}>{exam.title}</h2>
+          <div style={{ flex: '1 1 320px' }}>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '4px' }}>{exam.title}</h2>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-              Sprijin activ: Timp adaptat (+60 min) • Citire audio pentru fiecare cerință • O singură întrebare pe ecran
+              {session.extraMinutes ? `Timp adaptat CES (+${session.extraMinutes} min)` : 'Timp standard'} • Răspunsurile se salvează automat pe acest dispozitiv
             </p>
           </div>
-
-          {/* Calm Live Timer */}
-          <div style={{
-            backgroundColor: 'var(--bg-primary)',
-            color: 'var(--text-main)',
-            padding: '10px 18px',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-            textAlign: 'center'
-          }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block' }}>
-              TIMP RĂMAS (ADAPTAT)
-            </span>
-            <strong style={{ fontSize: '1.35rem', fontFamily: 'monospace', color: 'var(--text-main)' }}>
-              ⏱️ {formatTimer(timeLeftSeconds)}
-            </strong>
-            {timeLeftSeconds === 0 && (
-              <span style={{ display: 'block', fontSize: '0.75rem', marginTop: '4px', color: 'var(--text-muted)' }}>
-                Timpul recomandat s-a încheiat — poți continua în ritmul tău
-              </span>
-            )}
+          <div className={`exam-timer ${lowTime ? 'status-warning' : ''}`} role="timer" aria-label={`Timp rămas ${formatTimer(timeLeft)}`}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, display: 'block' }}>TIMP RĂMAS</span>
+            <strong style={{ fontSize: '1.35rem', fontFamily: 'monospace' }} aria-hidden="true">⏱️ {formatTimer(timeLeft)}</strong>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '14px' }}>
-          <div className="progress-bar-bg" style={{ flex: 1 }}>
-            <div className="progress-bar-fill" style={{ width: `${progressPercent}%` }} />
-          </div>
-          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-            {Math.round(progressPercent)}%
-          </span>
-        </div>
+        <nav aria-label="Navigare între întrebări" className="question-nav">
+          {questions.map((question, i) => (
+            <button
+              key={question.id}
+              type="button"
+              className={`question-nav-btn ${isAnswered(question) ? 'answered' : ''}`}
+              aria-current={i === currentIndex ? 'step' : undefined}
+              aria-label={`Întrebarea ${i + 1}${isAnswered(question) ? ', ai răspuns' : ', fără răspuns'}`}
+              onClick={() => goTo(i)}
+            >
+              {i + 1}{isAnswered(question) && <span aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </nav>
+        <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '6px 0 0' }}>
+          Ai răspuns la {questions.length - unanswered.length} din {questions.length} cerințe.
+        </p>
       </div>
 
-      {/* Collapsible Reading Text Support (keeps screen uncluttered) */}
+      {reminder && (
+        <div role="status" className="status-box status-warning" style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', alignItems: 'center' }}>
+          <span>🌿 {reminder}</span>
+          <button className="btn btn-secondary" onClick={() => setReminder(null)}>Am înțeles</button>
+        </div>
+      )}
+
       {exam.reading_text && (
         <div className="card" style={{ backgroundColor: 'var(--bg-primary)', padding: '16px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div>
-              <strong style={{ fontSize: '1rem', display: 'block' }}>
+              <strong style={{ display: 'block' }}>
                 📖 {exam.reading_text.title} {exam.reading_text.source ? `— ${exam.reading_text.source}` : ''}
               </strong>
-              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                {exam.reading_text.author} • Deschide fragmentul oricând ai nevoie să verifici textul
-              </span>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{exam.reading_text.author}</span>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <AudioPlayer
-                text={exam.reading_text.audio_text}
-                highlightKey={exam.reading_text.paragraphs.join('\n\n')}
-                label="Ascultă textul"
-              />
-              <button
-                type="button"
-                className="btn btn-secondary"
-                aria-expanded={showReadingText}
-                onClick={() => setShowReadingText((prev) => !prev)}
-              >
+              <AudioPlayer text={exam.reading_text.audio_text} highlightKey={exam.reading_text.paragraphs.join('\n\n')} label="Ascultă textul" />
+              <button type="button" className="btn btn-secondary" aria-expanded={showReadingText} aria-controls="exam-reading-text"
+                onClick={() => setShowReadingText((v) => !v)}>
                 {showReadingText ? '🙈 Ascunde textul' : '📖 Citește textul'}
               </button>
             </div>
           </div>
-
           {showReadingText && (
-            <div style={{ paddingTop: '14px', marginTop: '14px', borderTop: '1px solid var(--border-color)' }}>
-              {exam.reading_text.paragraphs.map((p, pIdx) => (
-                <p key={pIdx} style={{ fontSize: '1.02rem', lineHeight: 1.9, marginBottom: '14px', textIndent: '20px' }}>
-                  <KaraokeText
-                    text={p}
-                    highlightKey={exam.reading_text.paragraphs.join('\n\n')}
-                    wordOffset={readingParagraphWordOffsets[pIdx]}
-                  />
+            <div id="exam-reading-text" style={{ paddingTop: '14px', marginTop: '14px', borderTop: '1px solid var(--border-color)' }}>
+              {exam.reading_text.paragraphs.map((p, i) => (
+                <p key={i} style={{ marginBottom: '14px', textIndent: '20px' }}>
+                  <KaraokeText text={p} highlightKey={exam.reading_text.paragraphs.join('\n\n')} wordOffset={readingOffsets[i]} />
                 </p>
               ))}
             </div>
@@ -298,215 +329,104 @@ export default function ExamMode({ onExamSubmitted }) {
         </div>
       )}
 
-      {/* Single Active Question Card */}
-      <div key={q.id} className="card chunk-card" style={{ marginTop: '8px' }}>
+      <section key={q.id} className="card chunk-card" aria-labelledby="exam-question">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-          <span className="badge">{q.section}</span>
-          <AudioPlayer
-            text={q.audio_prompt || q.prompt}
-            highlightKey={q.prompt}
-            label="Ascultă cerința"
-          />
+          <span className="badge">{q.section} • {q.points} p</span>
+          <AudioPlayer text={q.audio_prompt || q.prompt} highlightKey={q.prompt} label="Ascultă cerința" />
         </div>
 
-        <p style={{ fontSize: '1.1rem', fontWeight: 600, lineHeight: 1.75, marginBottom: '18px' }}>
-          <KaraokeText
-            text={expandNounCases(q.prompt)}
-            highlightKey={q.prompt}
-          />
-        </p>
+        <h3 id="exam-question" tabIndex={-1} style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '18px' }}>
+          <KaraokeText text={expandNounCases(q.prompt)} highlightKey={q.prompt} />
+        </h3>
 
-        {/* Multiple choice options */}
         {q.type === 'multiple_choice' && q.options && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {q.options.map((opt, oIdx) => {
-              const isSelected = currentAnswer === opt;
-              let optionClass = 'option-label';
-
-              if (currentFeedback) {
-                if (currentFeedback.isCorrect && isSelected) {
-                  optionClass += ' correct';
-                } else if (!currentFeedback.isCorrect && isSelected) {
-                  optionClass += ' incorrect';
-                }
-              } else if (isSelected) {
-                optionClass += ' selected';
-              }
-
-              return (
-                <label key={oIdx} className={optionClass}>
-                  <input
-                    type="radio"
-                    name={q.id}
-                    checked={isSelected}
-                    disabled={Boolean(currentFeedback)}
-                    onChange={() => handleSelectOption(q.id, opt)}
-                  />
-                  <span style={{ fontSize: '1rem' }}>{expandNounCases(opt)}</span>
-                </label>
-              );
-            })}
+          <div role="radiogroup" aria-labelledby="exam-question">
+            {q.options.map((opt) => (
+              <label key={opt} className={`option-label ${answer === opt ? 'selected' : ''}`}>
+                <input type="radio" name={q.id} checked={answer === opt} onChange={() => setAnswer(opt)} />
+                <span>{expandNounCases(opt)}</span>
+              </label>
+            ))}
           </div>
         )}
 
-        {/* Essay textarea */}
+        {q.type === 'short_answer' && (
+          <div>
+            <label htmlFor={`answer-${q.id}`} style={{ fontWeight: 600, display: 'block', marginBottom: '6px' }}>Răspunsul tău</label>
+            <input id={`answer-${q.id}`} type="text" maxLength={500} autoComplete="off" spellCheck={false} style={fieldStyle}
+              value={answer} onChange={(e) => setAnswer(e.target.value)} />
+          </div>
+        )}
+
         {q.type === 'essay' && (
           <div>
+            <label htmlFor={`answer-${q.id}`} className="sr-only">Compunerea ta</label>
             <textarea
-              rows={9}
-              placeholder="Scrie aici compunerea ta narativă (respectă Introducerea, Cuprinsul și Încheierea)..."
-              value={currentAnswer}
-              onChange={(e) => handleEssayChange(q.id, e.target.value)}
-              style={{
-                width: '100%',
-                padding: '14px',
-                borderRadius: '12px',
-                border: '2px solid var(--border-color)',
-                background: 'var(--bg-card)',
-                color: 'var(--text-main)',
-                fontFamily: 'inherit',
-                fontSize: '1rem',
-                lineHeight: 1.8,
-                resize: 'vertical'
-              }}
+              id={`answer-${q.id}`}
+              rows={12}
+              maxLength={20000}
+              placeholder="Scrie aici (Introducere, Cuprins, Încheiere — fiecare într-un alineat nou)..."
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              aria-describedby={`words-${q.id}`}
+              style={{ ...fieldStyle, lineHeight: 1.8, resize: 'vertical' }}
             />
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '0.85rem', flexWrap: 'wrap', gap: '8px' }}>
-              <span style={{ color: essayWordCount >= 150 ? 'var(--success-text)' : 'var(--text-muted)', fontWeight: 700 }}>
-                Contor cuvinte: {essayWordCount} / minimum 150 {essayWordCount >= 150 ? '✓ (Ai atins limita!)' : ''}
-              </span>
-              <span style={{ color: 'var(--text-muted)' }}>
-                Structură recomandată: 3 alineate clare
-              </span>
-            </div>
-          </div>
-        )}
-
-        {checkError && (
-          <div style={{
-            marginTop: '14px',
-            padding: '10px 14px',
-            borderRadius: '10px',
-            backgroundColor: 'var(--neutral-surface)',
-            color: 'var(--text-main)',
-            border: '1px solid var(--neutral-border)',
-            fontSize: '0.9rem'
-          }}>
-            {checkError}
-          </div>
-        )}
-
-        {/* Instant Calm Feedback after answering */}
-        {currentFeedback && (
-          <div
-            style={{
-              marginTop: '18px',
-              padding: '16px 18px',
-              borderRadius: '14px',
-              border: `1px solid ${currentFeedback.isCorrect ? 'var(--correct-border)' : 'var(--neutral-border)'}`,
-              backgroundColor: currentFeedback.isCorrect ? 'var(--correct-bg)' : 'var(--neutral-surface)',
-              color: currentFeedback.isCorrect ? 'var(--correct-text)' : 'var(--text-main)'
-            }}
-          >
-            {currentFeedback.isCorrect && (
-              <SuccessCelebration message="Răspuns corect!" />
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
-              <strong style={{ fontSize: '1.02rem' }}>
-                {currentFeedback.isCorrect
-                  ? '✨ Răspuns corect! Foarte bine!'
-                  : q.type === 'essay'
-                  ? '🌱 Mai poți dezvolta compunerea — este în regulă, poți adăuga idei sau continua'
-                  : '🌱 Răspuns greșit — este în regulă, hai să revedem'}
-              </strong>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {!currentFeedback.isCorrect && (
-                  <span className="badge-zero" aria-label="0 puncte">0</span>
-                )}
-                <AudioPlayer
-                  text={
-                    currentFeedback.isCorrect
-                      ? `Răspuns corect! ${currentFeedback.explanation}`
-                      : `${q.type === 'essay' ? 'Recomandare pentru compunere.' : 'Răspuns greșit.'} ${
-                          q.type !== 'essay' && currentFeedback.correctAnswer
-                            ? `Varianta potrivită: ${currentFeedback.correctAnswer}. `
-                            : ''
-                        }${currentFeedback.explanation}`
-                  }
-                  label="Ascultă"
-                />
-              </div>
-            </div>
-
-            {!currentFeedback.isCorrect && currentFeedback.correctAnswer && q.type !== 'essay' && (
-              <div style={{
-                marginBottom: '8px',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                fontSize: '0.92rem'
-              }}>
-                <strong>Varianta potrivită:</strong> {expandNounCases(currentFeedback.correctAnswer)}
-              </div>
-            )}
-
-            <p style={{ fontSize: '0.92rem', margin: 0, lineHeight: 1.65 }}>
-              {expandNounCases(currentFeedback.explanation)}
+            <p id={`words-${q.id}`} aria-live="polite" style={{ marginTop: '8px', fontSize: '0.88rem', fontWeight: 700,
+              color: essayWords >= MIN_ESSAY_WORDS ? 'var(--success-text)' : 'var(--text-muted)' }}>
+              {essayWords} {essayWords === 1 ? 'cuvânt' : 'cuvinte'} / minimum {MIN_ESSAY_WORDS}
+              {essayWords >= MIN_ESSAY_WORDS ? ' ✓' : ` — încă ${MIN_ESSAY_WORDS - essayWords}`}
             </p>
           </div>
         )}
 
-        {/* Navigation & Check Actions */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginTop: '24px',
-          paddingTop: '16px',
-          borderTop: '1px solid var(--border-color)',
-          gap: '10px',
-          flexWrap: 'wrap'
-        }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={currentIndex === 0 || isChecking || isSubmitting}
-            onClick={handlePrevQuestion}
-          >
-            ⬅️ Întrebarea anterioară
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '24px', paddingTop: '16px',
+          borderTop: '1px solid var(--border-color)', gap: '10px', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary" disabled={currentIndex === 0} onClick={() => goTo(currentIndex - 1)}>
+            ⬅️ Anterioara
           </button>
-
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            {!currentFeedback ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={!hasAnswer || isChecking}
-                onClick={() => handleCheckQuestion(q)}
-              >
-                {isChecking ? 'Se verifică... ⏳' : '✓ Verifică răspunsul'}
-              </button>
-            ) : currentIndex < totalQuestions - 1 ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleNextQuestion}
-              >
-                Întrebarea următoare ➔
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-exam"
-                disabled={isSubmitting}
-                onClick={handleFinishExam}
-              >
-                {isSubmitting ? 'Se pregătesc recomandările... ⏳' : '📘 Vezi ce poți exersa mai departe ➔'}
-              </button>
-            )}
-          </div>
+          {currentIndex < questions.length - 1 ? (
+            <button type="button" className="btn btn-primary" onClick={() => goTo(currentIndex + 1)}>Următoarea ➔</button>
+          ) : (
+            <button type="button" className="btn btn-exam" onClick={() => dialogRef.current?.showModal()}>📨 Termin și trimit lucrarea</button>
+          )}
         </div>
+      </section>
+
+      {error && (
+        <div role="alert" className="status-box status-danger">
+          <p style={{ marginBottom: '10px' }}>{error}</p>
+          <button className="btn btn-primary" disabled={isSubmitting} onClick={() => submitExam(timeLeft === 0)}>🔄 Trimite din nou</button>
+        </div>
+      )}
+
+      <div style={{ textAlign: 'center' }}>
+        <button type="button" className="btn btn-soft" onClick={() => dialogRef.current?.showModal()} disabled={isSubmitting}>
+          📨 Trimite lucrarea
+        </button>
       </div>
+
+      {/* Native <dialog>: focus trap, Esc to close and inert background come from the browser */}
+      <dialog ref={dialogRef} className="app-dialog" aria-labelledby="submit-dialog-title" aria-describedby="submit-dialog-desc">
+        <h2 id="submit-dialog-title" style={{ fontSize: '1.25rem', marginBottom: '10px' }}>Trimiți lucrarea?</h2>
+        <div id="submit-dialog-desc">
+          {unanswered.length ? (
+            <p>
+              Mai ai <strong>{unanswered.length}</strong> {unanswered.length === 1 ? 'cerință' : 'cerințe'} fără răspuns
+              (întrebările {unanswered.map((u) => questions.indexOf(u) + 1).join(', ')}). Poți reveni la ele sau poți trimite acum.
+            </p>
+          ) : (
+            <p>Ai răspuns la toate cerințele. După trimitere nu mai poți modifica răspunsurile.</p>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '18px', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary" autoFocus onClick={() => dialogRef.current.close()}>
+            Mă mai uit o dată
+          </button>
+          <button type="button" className="btn btn-exam" disabled={isSubmitting} onClick={() => submitExam(false)}>
+            {isSubmitting ? 'Se trimite... ⏳' : 'Da, trimit lucrarea'}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

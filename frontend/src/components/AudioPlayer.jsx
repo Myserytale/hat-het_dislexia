@@ -2,10 +2,38 @@ import React, { useState, useEffect } from 'react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { buildSpeechText } from '../utils/textFormatters';
 
+const hasSpeech = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+// Chromium/Edge load voices asynchronously: getVoices() is [] until `voiceschanged` fires.
+// Resolves with the voice list as soon as it is available (or after a short timeout).
+export function loadVoices(timeoutMs = 1500) {
+  if (!hasSpeech()) return Promise.resolve([]);
+  const voices = window.speechSynthesis.getVoices();
+  if (voices.length) return Promise.resolve(voices);
+  return new Promise((resolve) => {
+    const done = () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', done);
+      clearTimeout(timer);
+      resolve(window.speechSynthesis.getVoices());
+    };
+    const timer = setTimeout(done, timeoutMs);
+    window.speechSynthesis.addEventListener?.('voiceschanged', done);
+  });
+}
+
+export function pickRomanianVoice(voices) {
+  const roVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('ro'));
+  return roVoices.find((v) => /andrei|elena|ioana|microsoft|natural|google/i.test(v.name))
+    || roVoices.find((v) => v.localService)
+    || roVoices[0]
+    || null;
+}
+
 export default function AudioPlayer({ text, label = "Ascultă textul", highlightKey }) {
   const { preferences } = useAccessibility();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [notice, setNotice] = useState(null);
 
   const clearHighlight = (key = highlightKey || buildSpeechText(text)) => {
     window.dispatchEvent(new CustomEvent('tts-clear', { detail: { highlightKey: key } }));
@@ -21,9 +49,9 @@ export default function AudioPlayer({ text, label = "Ascultă textul", highlight
     };
   }, [text]);
 
-  const speak = () => {
-    if (!('speechSynthesis' in window)) {
-      alert("Browserul tău nu suportă sinteza vocală directă.");
+  const speak = async () => {
+    if (!hasSpeech()) {
+      setNotice('Acest browser nu poate citi cu voce tare. Încearcă Chrome, Edge sau Safari.');
       return;
     }
 
@@ -45,13 +73,13 @@ export default function AudioPlayer({ text, label = "Ascultă textul", highlight
     utterance.pitch = 1.05;
 
     // Prefer a Romanian voice, favoring modern system voices when several are available.
-    const voices = window.speechSynthesis.getVoices();
-    const roVoices = voices.filter(v => v.lang.toLowerCase().startsWith('ro'));
-    const roVoice = roVoices.find(v => /andrei|elena|microsoft|natural/i.test(v.name))
-      || roVoices.find(v => v.localService)
-      || roVoices[0];
+    const roVoice = pickRomanianVoice(await loadVoices());
     if (roVoice) {
       utterance.voice = roVoice;
+      setNotice(null);
+    } else {
+      setNotice('Nu am găsit o voce în limba română pe acest dispozitiv; textul va fi citit cu vocea implicită. '
+        + 'Poți instala vocea română din setările de limbă ale sistemului.');
     }
 
     const key = highlightKey || cleanedText;
@@ -103,7 +131,7 @@ export default function AudioPlayer({ text, label = "Ascultă textul", highlight
   };
 
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', margin: '8px 0' }}>
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', margin: '8px 0', flexWrap: 'wrap' }}>
       {!isPlaying && !isPaused ? (
         <button className="btn btn-soft" onClick={speak} title="Citește cu voce tare textul">
           🔊 {label}
@@ -126,6 +154,11 @@ export default function AudioPlayer({ text, label = "Ascultă textul", highlight
             ⏹️ Stop
           </button>
         </>
+      )}
+      {notice && (
+        <span role="status" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: '360px' }}>
+          ℹ️ {notice}
+        </span>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import re
 from typing import Optional
 
 from fastapi import Depends, Header, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -20,9 +21,12 @@ def validate_student_id(student_id: str) -> str:
 def ensure_student(db: Session, student_id: str) -> StudentProfileModel:
     student = db.get(StudentProfileModel, student_id)
     if not student:
-        student = StudentProfileModel(id=student_id, display_name="Elev")
-        db.add(student)
-        db.commit()
+        db.add(StudentProfileModel(id=student_id, display_name="Elev"))
+        try:
+            db.commit()
+        except IntegrityError:  # a parallel first request created it a moment ago
+            db.rollback()
+        student = db.get(StudentProfileModel, student_id)
     return student
 
 

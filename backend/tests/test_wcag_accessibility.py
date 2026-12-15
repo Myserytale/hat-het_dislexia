@@ -170,8 +170,9 @@ def test_no_justified_or_all_caps_body_text():
 # 2.4.7 Focus vizibil, 2.3.3 Mișcare redusă, 2.5.5 Țintă tactilă
 # --------------------------------------------------------------------------- #
 def test_buttons_have_a_visible_focus_style():
-    assert ".btn:focus-visible" in _css()
-    focus_block = _block(".btn:focus-visible")
+    """Butoanele (și orice alt control) au contur vizibil la focus din tastatură."""
+    selector = ".btn:focus-visible" if ".btn:focus-visible" in _css() else "\n:focus-visible"
+    focus_block = _block(selector)
     assert "outline" in focus_block and "none" not in focus_block.replace("outline-offset", "")
 
 

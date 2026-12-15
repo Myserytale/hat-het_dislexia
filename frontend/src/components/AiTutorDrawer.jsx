@@ -1,7 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
+import AudioPlayer from './AudioPlayer';
 import { expandNounCases } from '../utils/textFormatters';
+import { apiFetch } from '../utils/api';
 
-export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) {
+const MAX_HISTORY_TURNS = 8;
+
+// Conversation turns for the backend (oldest first, without the greeting).
+export function buildHistory(messages) {
+  return messages
+    .slice(1)
+    .filter((m) => m.text && !m.failed)
+    .map((m) => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 4000) }))
+    .slice(-MAX_HISTORY_TURNS);
+}
+
+const speechFor = (m) => [m.text, ...(m.guidelines || []), m.encouragement].filter(Boolean).join('. ');
+
+export default function AiTutorDrawer({ currentTopic, contextType = "lesson", contextId = null }) {
   const [isOpen, setIsOpen] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [messages, setMessages] = useState([
@@ -25,19 +40,21 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
     if (!text.trim() || isLoading) return;
 
     const userMsg = { sender: 'user', text };
+    const history = buildHistory(messages);
     setMessages(prev => [...prev, userMsg]);
     setInputMessage('');
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/ai/chat', {
+      const response = await apiFetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
           context_type: contextType,
+          context_id: contextId,
           current_topic: currentTopic,
-          session_id: sessionId
+          session_id: sessionId,
+          history
         })
       });
 
@@ -58,6 +75,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
         ...prev,
         {
           sender: 'ai',
+          failed: true,
           text: 'Sunt aici alături de tine! Amintește-ți regula de bază: ia lucrurile pe rând, pas cu pas.'
         }
       ]);
@@ -91,7 +109,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
             </button>
           </div>
 
-          <div className="ai-body">
+          <div className="ai-body" role="log" aria-live="polite" aria-label="Conversația cu Lumi">
             {messages.map((m, idx) => (
               <div key={idx} className={`chat-bubble ${m.sender}`}>
                 <div style={{ whiteSpace: 'pre-line' }}>{expandNounCases(m.text)}</div>
@@ -109,6 +127,9 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
                   <div style={{ marginTop: '6px', fontStyle: 'italic', fontSize: '0.82rem', color: 'var(--success-text)' }}>
                     💡 {m.encouragement}
                   </div>
+                )}
+                {m.sender === 'ai' && (
+                  <AudioPlayer text={speechFor(m)} label="Ascultă" />
                 )}
               </div>
             ))}
@@ -168,13 +189,17 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
             onSubmit={(e) => { e.preventDefault(); sendMessage(); }}
             style={{ padding: '12px', borderTop: '1px solid var(--border-color)', display: 'flex', gap: '8px' }}
           >
+            <label htmlFor="lumi-input" className="sr-only">Întrebarea ta pentru Lumi</label>
             <input
+              id="lumi-input"
               type="text"
+              maxLength={2000}
               placeholder="Întreabă-l pe Lumi..."
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               style={{
                 flex: 1,
+                minWidth: 0,
                 padding: '8px 12px',
                 borderRadius: '8px',
                 border: '1px solid var(--border-color)',
@@ -186,7 +211,7 @@ export default function AiTutorDrawer({ currentTopic, contextType = "lesson" }) 
             <button
               type="submit"
               className="btn btn-primary"
-              style={{ padding: '8px 14px' }}
+              style={{ padding: '8px 14px', flexShrink: 0 }}
               disabled={isLoading || !inputMessage.trim()}
             >
               Trimite

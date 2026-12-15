@@ -166,3 +166,15 @@ def test_lessons_filter_by_tag_and_difficulty(client):
 def test_exam_payload_hides_rubric_keywords(client):
     for q in client.get(f"/api/exams/{EXAM_ID}").json()["questions"]:
         assert q["correct_answer"] is None and q["essay_keywords"] is None and q["accepted_answers"] is None
+
+
+def test_concurrent_first_requests_for_new_student_do_not_fail(client):
+    """First visit: preferences + progress requests arrive in parallel with a brand-new student id."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    headers = {"X-Student-Id": "concurrent-new-student"}
+    calls = [lambda: client.get("/api/preferences", headers=headers),
+             lambda: client.get("/api/progress", headers=headers)] * 4
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        statuses = [f.result().status_code for f in [pool.submit(c) for c in calls]]
+    assert statuses == [200] * len(calls)

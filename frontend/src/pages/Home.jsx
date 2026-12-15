@@ -15,9 +15,9 @@ export default function Home({ onSelectMode }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
         {/* Modul de Învățare */}
-        <div className="card" style={{ borderTop: '6px solid #3B82F6', display: 'flex', flexDirection: 'column' }}>
+        <div className="card" style={{ borderTop: '6px solid var(--primary-accent)', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-            <span style={{ fontSize: '2.4rem' }}>📘</span>
+            <span style={{ fontSize: '2.4rem' }} aria-hidden="true">📘</span>
             <div>
               <h3 style={{ fontSize: '1.3rem', fontWeight: 700 }}>1. Modul de Învățare</h3>
               <span className="badge">Lecții • Scheme • Audio</span>
@@ -32,7 +32,7 @@ export default function Home({ onSelectMode }) {
           <ul style={{ listStyle: 'none', padding: 0, marginBottom: '20px', fontSize: '0.9rem' }}>
             <li style={{ marginBottom: '6px' }}>✓ <strong>Texte pe bucăți mici</strong> (fără oboseală vizuală)</li>
             <li style={{ marginBottom: '6px' }}>✓ <strong>Materiale audio</strong> pentru fiecare noțiune</li>
-            <li style={{ marginBottom: '6px' }}>✓ <strong>Scheme mentale pastelate</strong></li>
+            <li style={{ marginBottom: '6px' }}>✓ <strong>Scheme mentale pastelate</strong> și <strong>silabe colorate</strong></li>
             <li style={{ marginBottom: '6px' }}>✓ <strong>Asistent AI ghidat</strong> (fără rezolvări pe tavă)</li>
           </ul>
 
@@ -46,23 +46,23 @@ export default function Home({ onSelectMode }) {
         </div>
 
         {/* Modul de Examen */}
-        <div className="card" style={{ borderTop: '6px solid #10B981', display: 'flex', flexDirection: 'column' }}>
+        <div className="card" style={{ borderTop: '6px solid var(--success-color)', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-            <span style={{ fontSize: '2.4rem' }}>🎓</span>
+            <span style={{ fontSize: '2.4rem' }} aria-hidden="true">🎓</span>
             <div>
               <h3 style={{ fontSize: '1.3rem', fontWeight: 700 }}>2. Modul de Examen</h3>
-              <span className="badge" style={{ backgroundColor: '#DCFCE7', color: '#166534' }}>Simulare Evaluarea Națională • Bareme Reale</span>
+              <span className="badge" style={{ backgroundColor: 'var(--correct-bg)', color: 'var(--correct-text)' }}>3 simulări EN • Barem 100p</span>
             </div>
           </div>
 
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '16px', flex: 1 }}>
-            Rezolvă subiecte în ritmul tău, câte o singură întrebare pe ecran, cu feedback imediat după fiecare răspuns și recomandări clare de recapitulare la final.
+            Rezolvă simulări complete ale Evaluării Naționale, ca la examen: fără indicii pe parcurs, cu adaptările CES permise. La final primești nota, explicația fiecărei greșeli și recomandări clare de recapitulare.
           </p>
 
           <ul style={{ listStyle: 'none', padding: 0, marginBottom: '20px', fontSize: '0.9rem' }}>
-            <li style={{ marginBottom: '6px' }}>✓ <strong>O singură întrebare pe ecran</strong> (fără oboseală vizuală)</li>
+            <li style={{ marginBottom: '6px' }}>✓ <strong>3 simulări</strong> după modelul Ministerului Educației</li>
             <li style={{ marginBottom: '6px' }}>✓ <strong>Timp de lucru adaptat</strong> (+60 min suplimentar)</li>
-            <li style={{ marginBottom: '6px' }}>✓ <strong>Citire audio a cerințelor</strong> și feedback imediat</li>
+            <li style={{ marginBottom: '6px' }}>✓ <strong>Citire audio a cerințelor</strong> și a textului</li>
             <li style={{ marginBottom: '6px' }}>✓ <strong>Plan de recapitulare</strong> cu lecții potrivite pentru tine</li>
           </ul>
 
@@ -82,7 +82,7 @@ export default function Home({ onSelectMode }) {
           ✨ Adaptat 100% pentru nevoile tale:
         </h4>
         <p style={{ fontSize: '0.9rem', color: 'var(--text-main)', margin: 0 }}>
-          Poți schimba oricând fontul (Lexend, Atkinson, OpenDyslexic), dimensiunea literelor, culorile fundalului sau rigla de citire din bara de sus.
+          Poți schimba oricând fontul (Lexend, Atkinson, OpenDyslexic), dimensiunea literelor, spațierea, culorile fundalului, rigla de citire sau colorarea silabelor din bara de sus.
         </p>
       </div>
     </div>

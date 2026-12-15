@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useAccessibility } from '../context/AccessibilityContext';
+import { SyllableWord } from './SyllableText';
 
 export default function KaraokeText({
   text,
@@ -9,6 +11,7 @@ export default function KaraokeText({
   style
 }) {
   const [activeWordIndex, setActiveWordIndex] = useState(-1);
+  const syllables = useAccessibility()?.preferences?.syllable_highlight;
 
   useEffect(() => {
     const handleWord = (event) => {
@@ -74,7 +77,7 @@ export default function KaraokeText({
             key={`word-${partIndex}`}
             className={activeWordIndex === currentWordIndex ? 'karaoke-word active' : 'karaoke-word'}
           >
-            {part}
+            {syllables ? <SyllableWord word={part} /> : part}
           </span>
         );
       })}

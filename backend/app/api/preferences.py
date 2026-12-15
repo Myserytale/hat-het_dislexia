@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_student_id
@@ -12,12 +13,15 @@ FIELDS = list(UserPreferences.model_fields)
 
 
 def _get_or_create(db: Session, student_id: str) -> UserPreferenceModel:
-    pref = db.query(UserPreferenceModel).filter(UserPreferenceModel.student_id == student_id).first()
+    query = db.query(UserPreferenceModel).filter(UserPreferenceModel.student_id == student_id)
+    pref = query.first()
     if not pref:
-        pref = UserPreferenceModel(id=student_id, student_id=student_id, **UserPreferences().model_dump())
-        db.add(pref)
-        db.commit()
-        db.refresh(pref)
+        db.add(UserPreferenceModel(id=student_id, student_id=student_id, **UserPreferences().model_dump()))
+        try:
+            db.commit()
+        except IntegrityError:  # created concurrently by a parallel first request
+            db.rollback()
+        pref = query.first()
     return pref
 
 

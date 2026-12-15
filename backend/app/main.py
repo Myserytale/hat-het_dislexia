@@ -74,9 +74,14 @@ frontend_dist = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".
 if os.path.exists(frontend_dist):
     app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="assets")
 
-    @app.get("/{full_path:path}")
+    @app.get("/{full_path:path}", include_in_schema=False)
     def serve_spa(full_path: str):
-        file_path = os.path.join(frontend_dist, full_path)
+        # unknown API routes must stay 404 instead of falling back to index.html
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        file_path = os.path.realpath(os.path.join(frontend_dist, full_path))
+        if not file_path.startswith(frontend_dist + os.sep):  # no path traversal outside dist/
+            return FileResponse(os.path.join(frontend_dist, "index.html"))
         if os.path.exists(file_path) and os.path.isfile(file_path):
             return FileResponse(file_path)
         return FileResponse(os.path.join(frontend_dist, "index.html"))
